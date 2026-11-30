@@ -1,0 +1,8 @@
+{
+	"showdown": {
+		"name": "Showdown-Paterino",
+		"id": "showdown",
+		"server": "showdown.jugdral.de",
+		"port": 443
+	}
+}
