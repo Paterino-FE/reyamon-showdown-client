@@ -30,9 +30,49 @@
 		function load() {
 			fetch('/portal-api/formats/client-rules', { credentials: 'same-origin' })
 				.then(function (r) { return r.ok ? r.json() : null; })
-				.then(function (j) { if (j && typeof j === 'object' && !j.error) RULES = j; })
+				.then(function (j) { if (j && typeof j === 'object' && !j.error) { RULES = j; applyLevels(); } })
 				.catch(function () {});
 		}
+		/* Festes Level (Regel „Adjust Level“, z. B. Little Cup = 5): neue Pokémon bekommen es, das Feld ist gesperrt,
+		 * bestehende Sets werden beim Anzeigen angepasst (sonst stimmen die angezeigten Werte nicht). */
+		function levelOf(format) { var r = RULES[String(format || '').split('@@@')[0]]; return r && r.level ? r.level : 0; }
+		function applyLevels() {
+			if (!window.BattleFormats) return;
+			for (var id in RULES) if (RULES[id].level && BattleFormats[id]) BattleFormats[id].teambuilderLevel = RULES[id].level;
+		}
+		setInterval(applyLevels, 3000);
+		function patchTeambuilder() {
+			if (!window.TeambuilderRoom) return setTimeout(patchTeambuilder, 500);
+			var T = TeambuilderRoom.prototype;
+			if (T.__rmLevel) return;
+			T.__rmLevel = true;
+			function enforce(room) {
+				var L = room.curTeam && levelOf(room.curTeam.format);
+				if (!L) return false;
+				var changed = false;
+				(room.curSetList || []).forEach(function (set) { if (set && set.species && set.level !== L) { set.level = L; changed = true; } });
+				return changed;
+			}
+			['updateSetView', 'updateTeamView'].forEach(function (fn) {
+				var orig = T[fn];
+				if (!orig) return;
+				T[fn] = function () {
+					if (enforce(this) && typeof this.save === 'function') try { this.curTeam.team = Storage.packTeam(this.curSetList); this.save(); } catch (e) {}
+					return orig.apply(this, arguments);
+				};
+			});
+			var origDetails = T.updateDetailsForm;
+			if (origDetails) T.updateDetailsForm = function () {
+				var r = origDetails.apply(this, arguments);
+				var L = this.curTeam && levelOf(this.curTeam.format);
+				if (L) {
+					var inp = this.$chart && this.$chart.find('input[name=level]');
+					if (inp && inp.length) inp.val(L).prop('disabled', true).attr('title', 'Set by the format (level ' + L + ')');
+				}
+				return r;
+			};
+		}
+		patchTeambuilder();
 		load();
 		setInterval(load, 10 * 60 * 1000);
 		window.ReyaMonFormatRules = function () { return RULES; };
