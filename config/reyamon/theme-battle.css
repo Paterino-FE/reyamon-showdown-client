@@ -168,6 +168,12 @@
 .ps-room .battle-log-add label {
 	color: var(--rm-muted, #6b7385);
 }
+/* Name links vom Eingabefeld: gut lesbar und mittig zum (32 px hohen) Feld */
+.ps-room .battle-log-add .chatbox label {
+	font-size: 10pt;
+	font-weight: 600;
+	padding-top: 7px;
+}
 /* Nutzerliste („2 users“) und „Battle Options“ oben im Log */
 .ps-room .battle-userlist {
 	background: var(--rm-panel, #fff) !important;

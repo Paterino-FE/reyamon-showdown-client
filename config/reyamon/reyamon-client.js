@@ -27,11 +27,11 @@
 		var CONTROLS_MIN = 230;    // Platz für „What will … do?“, Attacken, Wechsel
 		P.updateLayout = function () {
 			var W = this.$el.width(), H = this.$el.height();
-			var parts = [this.$battle, this.$foeHint, this.$controls, this.$el.find('.battle-log'), this.$el.find('.battle-log-add'), this.$el.find('.ally-pokemon')];
+			var parts = [this.$battle, this.$foeHint, this.$controls, this.$el.find('.battle-log'), this.$el.find('.battle-log-add'), this.$el.find('.ally-pokemon'), this.$el.find('.battle-userlist')];
 			if (!W || W < 900 || this.battle.hardcoreMode) {
 				if (this.__rmScaled) {
 					this.__rmScaled = false;
-					parts.forEach(function ($x) { if ($x) $x.css({ left: '', width: '', top: '' }); });
+					parts.forEach(function ($x) { if ($x) $x.css({ left: '', width: '', top: '', transform: '' }); });
 				}
 				return orig.apply(this, arguments);
 			}
@@ -43,9 +43,15 @@
 			this.$el.removeClass('small-layout tiny-layout showing-chat');
 			this.$battle.css('transform', 'scale(' + scale + ')');
 			this.$foeHint.css('transform', 'scale(' + scale + ')');
-			this.$controls.css({ top: bh + 10, width: bw, left: 0 });
+			// Steuerung (Attacken/Wechsel) mitwachsen lassen, wenn unter der Bühne Platz ist
+			var availH = H - bh - 20, ctl = this.$controls[0];
+			this.$controls.css({ transform: 'none', width: bw });
+			var natural = Math.max(ctl ? ctl.scrollHeight : 0, 160);
+			var z = Math.max(1, Math.min(scale, 1.7, availH / natural));
+			this.$controls.css({ top: bh + 10, left: 0, width: Math.floor(bw / z), transform: z > 1.01 ? 'scale(' + z + ')' : 'none', transformOrigin: 'top left' });
 			this.$el.find('.ally-pokemon').css({ top: Math.round(280 * scale), width: bw });
 			this.$el.find('.battle-log, .battle-log-add').css({ left: bw });
+			this.$el.find('.battle-userlist').css({ left: bw + 1 });
 			this.__rmScaled = true;
 			if (this.$chat) this.$chatFrame.scrollTop(this.$chat.height());
 		};
@@ -53,6 +59,13 @@
 		var relayout = function () {
 			if (!window.app || !app.rooms) return;
 			for (var id in app.rooms) { var r = app.rooms[id]; if (r && r.updateLayout && r.$battle) try { r.updateLayout(); } catch (e) {} }
+		};
+		// nach jedem Neuzeichnen der Steuerung Größe neu berechnen (Teamvorschau, Zielwahl im Doppel … sind unterschiedlich hoch)
+		var origCtl = P.updateControls;
+		if (origCtl) P.updateControls = function () {
+			var r = origCtl.apply(this, arguments);
+			if (this.__rmScaled) try { this.updateLayout(); } catch (e) {}
+			return r;
 		};
 		relayout();
 		var t = 0;
