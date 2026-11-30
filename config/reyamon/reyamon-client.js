@@ -16,6 +16,73 @@
 	}
 	setTimeout(tidy, 2500);
 
+	/* Teambuilder-Suche für eigene ReyaMon-Formate: Der Client kennt deren Regeln nicht und rät sie aus der Format-ID
+	 * (z. B. „gen9reyamon…“ → normales Gen 9 statt National Dex Doubles). Das Portal liefert je Format das Basisformat,
+	 * die erlaubten Pokémon und gebannte Items/Attacken/Fähigkeiten (berechnet mit dem echten PS-Validator).
+	 * Die Suche läuft dann mit dem Basisformat und wird zusätzlich nach diesen Regeln gefiltert. */
+	function teambuilderRules() {
+		if (!window.DexSearch || !window.BattlePokemonSearch || !window.BattleItemSearch || !window.BattleMoveSearch || !window.BattleAbilitySearch) {
+			return setTimeout(teambuilderRules, 500);
+		}
+		if (DexSearch.prototype.__rmRules) return;
+		DexSearch.prototype.__rmRules = true;
+		var RULES = {};
+		function load() {
+			fetch('/portal-api/formats/client-rules', { credentials: 'same-origin' })
+				.then(function (r) { return r.ok ? r.json() : null; })
+				.then(function (j) { if (j && typeof j === 'object' && !j.error) RULES = j; })
+				.catch(function () {});
+		}
+		load();
+		setInterval(load, 10 * 60 * 1000);
+		window.ReyaMonFormatRules = function () { return RULES; };
+
+		var origGet = DexSearch.prototype.getTypedSearch;
+		DexSearch.prototype.getTypedSearch = function (searchType, format, set) {
+			var fid = String(format || '').split('@@@')[0];
+			var r = RULES[fid];
+			var ts = origGet.call(this, searchType, r && r.base ? r.base : format, set);
+			if (ts && r) ts.__rm = r;
+			return ts;
+		};
+		function setOf(r, key) { return r['_' + key] || (r['_' + key] = new Set(r[key] || [])); }
+		function patch(C, kind, key) {
+			var orig = C.prototype.getBaseResults;
+			C.prototype.getBaseResults = function () {
+				var res = orig.apply(this, arguments), r = this.__rm;
+				if (!r || !Array.isArray(res)) return res;
+				if (kind !== 'pokemon') {
+					var banned = setOf(r, key);
+					return res.filter(function (row) { return !(row[0] === kind && banned.has(row[1])); });
+				}
+				var allow = setOf(r, 'species'), seen = new Set(), out = [];
+				res.forEach(function (row) {
+					if (row[0] !== 'pokemon') { out.push(row); return; }
+					if (allow.has(row[1]) && !seen.has(row[1])) { seen.add(row[1]); out.push(row); }
+				});
+				// erlaubte Pokémon, die in der Basis-Tabelle fehlen, unten anhängen
+				var missing = (r.species || []).filter(function (id) {
+					var sp = window.BattlePokedex && BattlePokedex[id];
+					if (!sp || seen.has(id)) return false;
+					var base = sp.baseSpecies && BattlePokedex[toID(sp.baseSpecies)];
+					return !(base && base.cosmeticFormes && base.cosmeticFormes.indexOf(sp.name) >= 0);   // Farb-/Mantel-Formen nicht extra
+				});
+				if (missing.length) {
+					missing.sort(function (a, b) { return String(BattlePokedex[a].name).localeCompare(String(BattlePokedex[b].name)); });
+					out.push(['header', 'Also allowed']);
+					missing.forEach(function (id) { out.push(['pokemon', id]); });
+				}
+				// leere Überschriften entfernen
+				return out.filter(function (row, i) { return row[0] !== 'header' || (out[i + 1] && out[i + 1][0] !== 'header'); });
+			};
+		}
+		patch(BattlePokemonSearch, 'pokemon');
+		patch(BattleItemSearch, 'item', 'items');
+		patch(BattleMoveSearch, 'move', 'moves');
+		patch(BattleAbilitySearch, 'ability', 'abilities');
+	}
+	teambuilderRules();
+
 	/* Eingebettet: keine Chaträume (Staff, Lobby …). PS tritt Admins automatisch „Staff“ bei; der alte Client zeigt
 	 * Chaträume bei breitem Fenster als zweite Spalte neben dem Kampf. Erlaubt bleiben Kämpfe, Serien-Übersichten
 	 * (game-…) und Seiten (view-…). */
