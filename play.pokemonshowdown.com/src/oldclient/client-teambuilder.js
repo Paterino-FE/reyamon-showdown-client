@@ -1292,7 +1292,7 @@
 			var isNatDex = baseFormat.includes('nationaldex') || baseFormat.includes('natdex');
 			var isVGC = baseFormat.includes('battlespot') || baseFormat.includes('bss') ||
 				baseFormat.includes('vgc') || baseFormat.includes('battlefestival');
-			var isLC = baseFormat.startsWith('lc') || baseFormat.endsWith('lc');
+			var isLC = baseFormat.startsWith('lc') || baseFormat.endsWith('lc') || baseFormat.includes('littlecup'); /* REYAMON littlecup */
 			var buf = '<li value="' + i + '">';
 			if (!set.species) {
 				if (this.deletedSet) {
@@ -2077,7 +2077,7 @@
 			var supportsEVs = !baseFormat.includes('letsgo');
 			var isVGC = baseFormat.includes('battlespot') || baseFormat.includes('bss') ||
 				baseFormat.includes('vgc') || baseFormat.includes('battlefestival');
-			var isLC = baseFormat.startsWith('lc') || baseFormat.endsWith('lc');
+			var isLC = baseFormat.startsWith('lc') || baseFormat.endsWith('lc') || baseFormat.includes('littlecup'); /* REYAMON littlecup */
 
 			// stat cell
 			var buf = '<span class="statrow statrow-head"><label></label> <span class="statgraph"></span> <em>' + (usesStatPoints ? 'Points' : supportsEVs ? 'EV' : 'AV') + '</em></span>';
@@ -2371,7 +2371,7 @@
 			var stepEV = supportsEVs ? 4 : 1;
 			var isVGC = baseFormat.includes('battlespot') || baseFormat.includes('bss') ||
 				baseFormat.includes('vgc') || baseFormat.includes('battlefestival');
-			var isLC = baseFormat.startsWith('lc') || baseFormat.endsWith('lc');
+			var isLC = baseFormat.startsWith('lc') || baseFormat.endsWith('lc') || baseFormat.includes('littlecup'); /* REYAMON littlecup */
 
 			// label column
 			buf += '<div class="col labelcol"><div></div>';
