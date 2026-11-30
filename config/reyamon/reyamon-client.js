@@ -16,6 +16,34 @@
 	}
 	setTimeout(tidy, 2500);
 
+	/* Eingebettet: keine Chaträume (Staff, Lobby …). PS tritt Admins automatisch „Staff“ bei; der alte Client zeigt
+	 * Chaträume bei breitem Fenster als zweite Spalte neben dem Kampf. Erlaubt bleiben Kämpfe, Serien-Übersichten
+	 * (game-…) und Seiten (view-…). */
+	function blockChatRooms() {
+		if (!window.app || !app.receive) return setTimeout(blockChatRooms, 100);
+		if (app.__rmNoChat) return;
+		app.__rmNoChat = true;
+		var orig = app.receive;
+		app.receive = function (data) {
+			var m = /^>([^\n]+)\n\|init\|chat/.exec(String(data));
+			if (m) {
+				var id = m[1].trim();
+				if (!/^(game-|view-|battle-)/.test(id)) {
+					try { app.send('/leave ' + id); } catch (e) {}
+					if (app.rooms[id]) try { app.removeRoom(id, true); } catch (e) {}
+					return;
+				}
+			}
+			return orig.apply(this, arguments);
+		};
+		// schon offene Chaträume schließen
+		for (var id in app.rooms) {
+			var r = app.rooms[id];
+			if (id && r && r.type === 'chat' && !/^(game-|view-|battle-)/.test(id)) { try { app.send('/leave ' + id); app.removeRoom(id, true); } catch (e) {} }
+		}
+	}
+	if (embedded) blockChatRooms();
+
 	/* Großes Spielfeld (nur eingebettet im Portal): PS zeichnet die Bühne fest mit 640×360 und skaliert nur
 	 * nach unten; der Rest der Breite geht ans Log. Hier: Bühne bis 2× vergrößern, Log als feste Spalte
 	 * (320–440 px) rechts, Steuerung unter der Bühne in Bühnenbreite. Unter 900 px Breite → PS-Standard. */
