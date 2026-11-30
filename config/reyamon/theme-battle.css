@@ -1,0 +1,518 @@
+/*
+ * ReyaMon Showdown – Kampfraum-Theme (Agent D)
+ * Wird NACH reyamon-theme.css eingebunden (siehe infra/client/patch-client.sh) und nutzt dessen
+ * Variablen (--rm-*). Jede Variable hat einen Fallback, damit die Datei auch allein funktioniert.
+ *
+ * Regeln:
+ *  - Die Bühne (.battle, 640×360, Animationen/Sprites) wird NICHT verschoben oder skaliert –
+ *    nur Rahmen, Ecken, Schatten. Positionen der absoluten Layout-Blöcke bleiben unverändert.
+ *  - Typfarben der Attacken-Buttons (sim-types.css: .movemenu button.type-X) bleiben erhalten;
+ *    hier nur Form, Schrift, Schatten, Hover.
+ *  - Funktionen (Tooltips, Timer, Mega/Tera/Z/Dynamax-Kästchen, Zielwahl im Doppel) unangetastet.
+ */
+
+/* ---------- Raum & Bühne ---------- */
+.ps-room-opaque {
+	background: var(--rm-bg, #f4f5f7) !important;
+}
+.ps-room .battle {
+	border: 0 !important;
+	border-radius: 0 0 var(--rm-radius, 10px) 0;
+	box-shadow: var(--rm-shadow, 0 1px 3px rgba(20, 30, 50, .08), 0 4px 16px rgba(20, 30, 50, .05));
+	font-family: var(--rm-font, "Segoe UI", system-ui, -apple-system, sans-serif);
+}
+.ps-room .foehint {
+	font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+}
+
+/* Spielernamen/Zug-Anzeige auf der Bühne: dezente Pillen statt grauer Kästen */
+.battle .turn {
+	border-radius: 999px !important;
+	border: 0 !important;
+	background: rgba(29, 35, 48, .72) !important;
+	color: #fff !important;
+	font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif) !important;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+	padding: 2px 12px !important;
+	opacity: 1 !important;
+}
+.battle .trainer strong {
+	font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+}
+
+/* HP-Leisten auf der Bühne: abgerundet, klarere Farben (Maße unverändert) */
+.statbar strong {
+	font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+	text-shadow: 0 1px 2px rgba(255, 255, 255, .9);
+}
+.statbar .hpbar {
+	border-color: rgba(29, 35, 48, .55);
+	border-radius: 999px;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+}
+.statbar .hpbar .hp {
+	border-radius: 999px;
+}
+.statbar .hpbar .hptext {
+	border-radius: 0 6px 6px 0;
+	font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+}
+.statbar span.good, .statbar span.bad, .statbar span.neutral,
+.statbar span.brn, .statbar span.psn, .statbar span.slp, .statbar span.par, .statbar span.frz {
+	border-radius: 4px;
+}
+
+/* ---------- Kampf-Log (rechts neben der Bühne) ---------- */
+.ps-room .battle-log {
+	background: var(--rm-panel, #fff) !important;
+	color: var(--rm-ink, #1d2330) !important;
+	border: 0 !important;
+	border-left: 1px solid var(--rm-line, #e2e5ea) !important;
+	font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+	font-size: 10pt;
+	line-height: 1.45;
+	scrollbar-width: thin;
+	scrollbar-color: var(--rm-line, #e2e5ea) transparent;
+}
+.ps-room .battle-log .inner {
+	padding: 8px 12px 0 12px;
+}
+.ps-room .battle-log .inner-preempt {
+	padding: 0 12px 6px 12px;
+}
+/* Zug-Trenner „Turn N“ */
+.ps-room .battle-log h2.battle-history,
+.ps-room .battle-log .battle-history h2,
+.battle-log h2 {
+	margin: 12px -12px 6px !important;
+	padding: 6px 12px !important;
+	border: 0 !important;
+	border-top: 1px solid var(--rm-line, #e2e5ea) !important;
+	border-bottom: 1px solid var(--rm-line, #e2e5ea) !important;
+	background: var(--rm-panel-2, #f4f5f7) !important;
+	color: var(--rm-ink, #1d2330) !important;
+	font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif) !important;
+	font-size: 10.5pt !important;
+	font-weight: 700;
+	letter-spacing: .02em;
+}
+.battle-log .battle-history {
+	color: var(--rm-ink, #1d2330);
+}
+.battle-log .battle-history strong {
+	color: var(--rm-ink, #1d2330);
+}
+.battle-log small,
+.battle-log .message-log small {
+	color: var(--rm-muted, #6b7385);
+}
+/* Schaden/Effekt-Hinweise in Klammern (z. B. „(The opposing … lost 42% of its health!)“) */
+.battle-log .battle-history small {
+	color: var(--rm-muted, #6b7385);
+}
+/* Chatzeilen im Kampf */
+.battle-log .chat {
+	padding: 2px 0;
+	color: var(--rm-ink, #1d2330);
+}
+.battle-log .chat > em,
+.battle-log .chat > q {
+	color: var(--rm-ink, #1d2330) !important;
+}
+.battle-log .notice,
+.battle-log .message-error {
+	border-radius: var(--rm-radius-sm, 6px);
+}
+.battle-log .message-error {
+	background: var(--rm-accent-soft, rgba(214, 60, 60, .12));
+	color: var(--rm-bad, #d63c3c);
+	padding: 4px 8px;
+}
+/* Kampfende / Sieger-Meldung */
+.battle-log .battle-history strong:only-child {
+	color: var(--rm-ink, #1d2330);
+}
+
+/* Eingabezeile unter dem Log */
+.ps-room .battle-log-add {
+	background: var(--rm-panel, #fff) !important;
+	color: var(--rm-ink, #1d2330) !important;
+	border: 0 !important;
+	border-left: 1px solid var(--rm-line, #e2e5ea) !important;
+	border-top: 1px solid var(--rm-line, #e2e5ea) !important;
+	font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+	padding: 6px 8px 4px !important;
+}
+/* (Achtung: .chatbox hat margin-left für das Namens-Label – nicht überschreiben) */
+.ps-room .battle-log-add textarea,
+.ps-room .battle-log-add input[type="text"],
+.ps-room .battle-log-add .textbox {
+	border-radius: var(--rm-radius-sm, 6px) !important;
+	border: 1px solid var(--rm-line, #e2e5ea) !important;
+	background: var(--rm-panel-2, #f4f5f7) !important;
+	color: var(--rm-ink, #1d2330) !important;
+	box-shadow: none !important;
+	font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+	padding: 5px 8px;
+	box-sizing: border-box;
+	max-width: 100%;
+}
+.ps-room .battle-log-add textarea:focus,
+.ps-room .battle-log-add .textbox:focus {
+	border-color: var(--rm-accent, #d63c3c) !important;
+	outline: none;
+}
+.ps-room .battle-log-add .username,
+.ps-room .battle-log-add label {
+	color: var(--rm-muted, #6b7385);
+}
+/* Nutzerliste („2 users“) und „Battle Options“ oben im Log */
+.ps-room .battle-userlist {
+	background: var(--rm-panel, #fff) !important;
+	border-color: var(--rm-line, #e2e5ea) !important;
+	color: var(--rm-ink, #1d2330);
+	font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+}
+.ps-room .battle-userlist .userlist-count,
+.ps-room .userlist-minimized .userlist-count {
+	background: var(--rm-panel-2, #f4f5f7) !important;
+	border-color: var(--rm-line, #e2e5ea) !important;
+	color: var(--rm-muted, #6b7385) !important;
+	border-radius: 0 0 var(--rm-radius-sm, 6px) var(--rm-radius-sm, 6px);
+}
+
+/* ---------- Steuerung unter der Bühne ---------- */
+.ps-room .battle-controls,
+.ps-room .ally-pokemon {
+	background: var(--rm-bg, #f4f5f7) !important;
+	color: var(--rm-ink, #1d2330);
+	font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+	padding-bottom: 12px;
+}
+.battle-controls p {
+	padding: 0 10px;
+}
+/* „What will Articuno do?“ */
+.battle-controls .whatdo {
+	margin-top: 4px;
+	padding: 0 10px;
+	font-size: 10.5pt;
+	color: var(--rm-ink, #1d2330);
+}
+.battle-controls .whatdo small {
+	border-color: var(--rm-line, #e2e5ea);
+	background: var(--rm-panel, #fff);
+	color: var(--rm-muted, #6b7385);
+	border-radius: 999px;
+	padding: 1px 7px;
+}
+.battle-controls .whatdo small.weak {
+	color: var(--rm-warn, #b07d00);
+	border-color: var(--rm-warn, #b07d00);
+}
+.battle-controls .whatdo small.critical {
+	color: #fff;
+	background: var(--rm-bad, #d63c3c);
+	border-color: var(--rm-bad, #d63c3c);
+}
+
+/* Abschnitts-Titel „Attack“, „Switch“, „Choose target“ … */
+.allyTeam button,
+.shiftselect button,
+.moveselect button,
+.switchselect button {
+	font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+	font-style: normal;
+	font-size: 8.5pt;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: .07em;
+	color: var(--rm-muted, #6b7385);
+	padding: 12px 10px 2px 10px;
+}
+.moveselect button {
+	color: var(--rm-accent, #d63c3c);
+}
+
+/* Timer */
+.timerbutton {
+	border-radius: 999px !important;
+	padding: 3px 12px !important;
+	margin-right: 4px;
+}
+.timerbutton-on,
+.timerbutton-on:hover {
+	color: var(--rm-accent, #d63c3c) !important;
+	border-color: var(--rm-accent, #d63c3c) !important;
+	background: var(--rm-accent-soft, rgba(214, 60, 60, .12)) !important;
+}
+.timerbutton-critical,
+.timerbutton-critical:hover {
+	color: #fff !important;
+	background: var(--rm-accent, #d63c3c) !important;
+	border-color: var(--rm-accent, #d63c3c) !important;
+	animation: rm-timer-pulse 1s ease-in-out infinite;
+}
+@keyframes rm-timer-pulse { 50% { box-shadow: 0 0 0 4px var(--rm-accent-soft, rgba(214, 60, 60, .25)); } }
+
+/* ---------- Attacken-, Wechsel- und Team-Buttons ---------- */
+.allyparty,
+.switchmenu,
+.movemenu {
+	padding-left: 8px;
+}
+.allyparty button,
+.switchmenu button,
+.movebutton {
+	border-radius: 8px;
+	text-shadow: none;
+	box-shadow: 0 1px 2px rgba(20, 30, 50, .12);
+	transition: transform .08s ease, box-shadow .12s ease, border-color .12s ease;
+	font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif) !important;
+}
+/* neutrale Buttons (ohne Typfarbe): Karten-Optik */
+.switchmenu button,
+.allyparty button,
+.movemenu button.movebutton:not([class*="type-"]) {
+	background: var(--rm-panel, #fff);
+	border-color: var(--rm-line, #e2e5ea);
+	color: var(--rm-ink, #1d2330);
+}
+.switchmenu button:hover,
+.allyparty button:hover,
+.movemenu button.movebutton:not([class*="type-"]):hover {
+	background: var(--rm-panel, #fff);
+	border-color: var(--rm-accent, #d63c3c);
+}
+.allyparty button:not(:disabled):not(.disabled):hover,
+.switchmenu button:not(:disabled):not(.disabled):hover,
+.movebutton:not(:disabled):hover {
+	transform: translateY(-1px);
+	box-shadow: 0 4px 10px rgba(20, 30, 50, .16);
+}
+.allyparty button:active,
+.switchmenu button:active,
+.movebutton:active,
+.switchmenu button.pressed,
+.movebutton.pressed {
+	transform: translateY(0);
+	box-shadow: inset 0 2px 4px rgba(20, 30, 50, .18);
+}
+/* Attacken: etwas höher, Name fett, Typ/AP klein */
+.movebutton {
+	height: 44px;
+	padding-top: 7px;
+	font-size: 10.5pt;
+	font-weight: 600;
+	line-height: 1.05;
+}
+.movebutton small {
+	font-weight: 400;
+}
+.movebutton small.type {
+	padding-top: 5px;
+	font-size: 8pt;
+	letter-spacing: .02em;
+}
+.movebutton small.pp {
+	padding-top: 5px;
+	font-size: 8pt;
+	font-variant-numeric: tabular-nums;
+}
+/* Ausgewählte/gesperrte Buttons */
+.allyparty button.disabled,
+.allyparty button:disabled,
+.switchmenu button.disabled,
+.switchmenu button:disabled,
+.movebutton:disabled {
+	background: var(--rm-panel-2, #f4f5f7) !important;
+	border-color: var(--rm-line, #e2e5ea) !important;
+	color: var(--rm-muted, #6b7385) !important;
+	opacity: .75;
+}
+/* Pokémon im Wechselmenü */
+.switchmenu button,
+.allyparty button {
+	min-height: 34px;
+	font-size: 9.5pt;
+	padding-top: 7px;
+}
+.switchmenu button .picon,
+.allyparty button .picon {
+	opacity: 1;
+}
+.allyparty button .hpbar,
+.switchmenu button .hpbar {
+	height: 3px;
+	border: 0;
+	background: var(--rm-line, #e2e5ea);
+	border-radius: 999px;
+	bottom: 3px;
+	left: 6px;
+	right: 6px;
+	opacity: 1;
+}
+.allyparty button .hpbar span,
+.switchmenu button .hpbar span {
+	height: 3px;
+	border: 0;
+	border-radius: 999px;
+	background: var(--rm-good, #1f9d55);
+}
+.allyparty button .hpbar-yellow span,
+.switchmenu button .hpbar-yellow span {
+	background-color: #e0a400;
+}
+.allyparty button .hpbar-red span,
+.switchmenu button .hpbar-red span {
+	background-color: var(--rm-bad, #d63c3c);
+}
+.allyparty button .status,
+.switchmenu button .status {
+	border-radius: 50%;
+	border: 0;
+	width: 6px;
+	height: 6px;
+	bottom: 6px;
+	right: 6px;
+}
+
+/* Mega / Tera / Dynamax / Z: Auswahl-Karte */
+.megaevo-box {
+	padding-top: 12px;
+}
+.megaevo {
+	border-radius: var(--rm-radius, 10px);
+	border: 1px solid var(--rm-line, #e2e5ea);
+	background: var(--rm-panel, #fff);
+	color: var(--rm-ink, #1d2330);
+	padding: 5px 10px;
+	box-shadow: 0 1px 2px rgba(20, 30, 50, .1);
+	font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+	transition: border-color .12s ease, box-shadow .12s ease;
+}
+.megaevo:hover {
+	border-color: var(--rm-accent, #d63c3c);
+	background: var(--rm-panel, #fff);
+	color: var(--rm-ink, #1d2330);
+}
+.megaevo input {
+	accent-color: var(--rm-accent, #d63c3c);
+}
+.megaevo:has(:checked) {
+	border-color: transparent;
+	box-shadow: 0 0 0 2px var(--rm-accent, #d63c3c), 0 4px 12px rgba(20, 30, 50, .18);
+}
+
+/* Hinweis „You might be locked into a move“ */
+.movewarning {
+	color: var(--rm-muted, #6b7385);
+}
+
+/* Allgemeine Buttons in der Steuerung (Instant replay, Rematch, Main menu, Undo, Skip turn …) */
+.battle-controls .button,
+.battle-controls button.button {
+	border-radius: 8px;
+	text-shadow: none;
+	font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+}
+.battle-controls .button[name="closeAndRematch"],
+.battle-controls .button[name="chooseTeamPreview"],
+.battle-controls .button[name="resume"] {
+	background: var(--rm-accent, #d63c3c) !important;
+	border-color: var(--rm-accent, #d63c3c) !important;
+	color: var(--rm-accent-ink, #fff) !important;
+	box-shadow: 0 2px 8px var(--rm-accent-soft, rgba(214, 60, 60, .3)) !important;
+}
+.battle-controls .button[name="closeAndRematch"]:hover,
+.battle-controls .button[name="chooseTeamPreview"]:hover,
+.battle-controls .button[name="resume"]:hover {
+	filter: brightness(1.07);
+}
+.battle-controls .button[name="closeAndRematch"] small,
+.battle-controls .button[name="closeAndMainMenu"] small {
+	opacity: .8;
+}
+/* „Back“ (Auswahl zurücknehmen) – im Client ohne .button-Klasse */
+.battle-controls button[name="clearChoice"] {
+	font: 600 9.5pt var(--rm-font, "Segoe UI", system-ui, sans-serif);
+	padding: 3px 12px;
+	margin-right: 6px;
+	border-radius: 999px;
+	border: 1px solid var(--rm-line, #e2e5ea);
+	background: var(--rm-panel, #fff);
+	color: var(--rm-ink, #1d2330);
+	cursor: pointer;
+	box-shadow: 0 1px 2px rgba(20, 30, 50, .1);
+}
+.battle-controls button[name="clearChoice"]::before {
+	content: "← ";
+}
+.battle-controls button[name="clearChoice"]:hover {
+	border-color: var(--rm-accent, #d63c3c);
+	color: var(--rm-accent, #d63c3c);
+}
+
+/* „Waiting for opponent…“ */
+.battle-controls p em,
+.battle-controls p small em {
+	color: var(--rm-muted, #6b7385);
+}
+
+/* Team Preview („bring 6, pick 4“): ausgewählte Pokémon klar markieren */
+.switchmenu button.pressed,
+.switchmenu button[value].pressed {
+	border-color: var(--rm-accent, #d63c3c) !important;
+	box-shadow: inset 0 0 0 1px var(--rm-accent, #d63c3c) !important;
+	background: var(--rm-accent-soft, rgba(214, 60, 60, .12)) !important;
+}
+
+/* ---------- Tooltips (Pokémon/Attacken) ---------- */
+#tooltipwrapper .tooltip {
+	border: 1px solid var(--rm-line, #e2e5ea);
+	background: var(--rm-panel, #fff);
+	color: var(--rm-ink, #1d2330);
+	border-radius: var(--rm-radius, 10px);
+	box-shadow: 0 8px 28px rgba(20, 30, 50, .22);
+	font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+	overflow: hidden;
+}
+#tooltipwrapper .tooltip h2 {
+	background: var(--rm-panel-2, #f4f5f7);
+	border-bottom-color: var(--rm-line, #e2e5ea);
+	color: var(--rm-ink, #1d2330);
+	padding: 5px 8px;
+	font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+}
+#tooltipwrapper .tooltip p {
+	padding: 3px 8px;
+	color: var(--rm-ink, #1d2330);
+}
+#tooltipwrapper .tooltip p.tooltip-section {
+	border-top-color: var(--rm-line, #e2e5ea);
+}
+#tooltipwrapper .tooltip small {
+	color: var(--rm-muted, #6b7385);
+}
+
+/* ---------- Schmale Breiten ---------- */
+/* Kleines Layout (Handy): Bühne skaliert der Client selbst; wir sorgen für gut tippbare Buttons. */
+.tiny-layout .movebutton {
+	height: 46px;
+}
+.tiny-layout .switchmenu button {
+	min-height: 38px;
+}
+.small-layout .battle-chat-toggle {
+	border-radius: 999px;
+	font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+}
+
+/* Niedrige Fenster: PS blendet ein schwarzes Overlay-Menü ein – an das Theme anpassen */
+@media (max-height: 570px) and (min-width: 440px) {
+	.controls {
+		background: rgba(29, 35, 48, .9) !important;
+		border-radius: var(--rm-radius, 10px);
+		backdrop-filter: blur(4px);
+	}
+}

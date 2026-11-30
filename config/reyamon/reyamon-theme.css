@@ -1,0 +1,149 @@
+/*
+ * ReyaMon Showdown – globales Client-Theme (Grundgerüst)
+ * Eingebunden in index-old.html (siehe infra/client/patch-client.sh), Reihenfolge:
+ *   1. reyamon-theme.css   (diese Datei: Variablen, Grundlayout, Kopfleiste, Popups, Buttons, Formulare,
+ *                           Ausblenden von Lobby/Rooms/News/Werbung/PS-Logo)
+ *   2. theme-battle.css     (Agent D: Kampfraum)
+ *   3. theme-teambuilder.css (Agent E: Teambuilder) [+ theme-teambuilder.js]
+ *
+ * Gemeinsame CSS-Variablen (bitte nur diese verwenden):
+ *   --rm-accent       Akzentfarbe (Rot)              #d63c3c
+ *   --rm-accent-ink   Text auf Akzent                #ffffff
+ *   --rm-accent-soft  Akzent, transparent (Hover/Markierung)
+ *   --rm-bg           Seitenhintergrund
+ *   --rm-panel        Karten/Panels
+ *   --rm-panel-2      leicht abgesetzte Fläche (Eingaben, Listen)
+ *   --rm-ink          Haupttext
+ *   --rm-muted        Nebentext
+ *   --rm-line         Linien/Rahmen
+ *   --rm-link         Links
+ *   --rm-good / --rm-warn / --rm-bad   Status (grün/gelb/rot)
+ *   --rm-radius       Eckenradius (10px), --rm-radius-sm (6px)
+ *   --rm-shadow       Schatten
+ *   --rm-font         Schrift
+ * Dark Mode: automatisch per prefers-color-scheme (gleich wie das Portal).
+ */
+:root {
+  --rm-accent: #d63c3c;
+  --rm-accent-ink: #ffffff;
+  --rm-accent-soft: rgba(214, 60, 60, .12);
+  --rm-bg: #f4f5f7;
+  --rm-panel: #ffffff;
+  --rm-panel-2: #f4f5f7;
+  --rm-ink: #1d2330;
+  --rm-muted: #6b7385;
+  --rm-line: #e2e5ea;
+  --rm-link: #2a5bd7;
+  --rm-good: #1f9d55;
+  --rm-warn: #b07d00;
+  --rm-bad: #d63c3c;
+  --rm-radius: 10px;
+  --rm-radius-sm: 6px;
+  --rm-shadow: 0 1px 3px rgba(20, 30, 50, .08), 0 4px 16px rgba(20, 30, 50, .05);
+  --rm-font: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --rm-bg: #14171d;
+    --rm-panel: #1d2129;
+    --rm-panel-2: #242933;
+    --rm-ink: #e6e8ee;
+    --rm-muted: #9aa2b2;
+    --rm-line: #2d333e;
+    --rm-link: #7ea6ff;
+    --rm-good: #4cd38a;
+    --rm-warn: #f0c040;
+    --rm-bad: #ff7a7a;
+    --rm-accent-soft: rgba(214, 60, 60, .22);
+    --rm-shadow: 0 1px 3px rgba(0, 0, 0, .4);
+  }
+}
+
+/* ---------- Grundlayout ---------- */
+html, body { background: var(--rm-bg) !important; color: var(--rm-ink); font-family: var(--rm-font); }
+body { background-image: none !important; }
+.ps-room, .ps-room-light, .ps-room-opaque, .tournament-wrapper { background: var(--rm-bg) !important; color: var(--rm-ink); }
+a { color: var(--rm-link); }
+
+/* ---------- Kopfleiste des Clients ---------- */
+#header {
+  background: var(--rm-panel) !important;
+  border-bottom: 1px solid var(--rm-line) !important;
+  box-shadow: var(--rm-shadow);
+}
+#header .logo, #header .logo img { display: none !important; }           /* PS-Logo weg */
+.tabbar { left: 8px !important; }
+.tabbar ul { border-color: var(--rm-line) !important; }
+.tabbar a.button, .tabbar a.button:visited {
+  background: var(--rm-panel-2) !important; color: var(--rm-ink) !important;
+  border-color: var(--rm-line) !important; box-shadow: none !important; border-radius: var(--rm-radius-sm) var(--rm-radius-sm) 0 0;
+  text-shadow: none !important;
+}
+.tabbar a.button:hover { background: var(--rm-accent-soft) !important; }
+.tabbar a.button.cur, .tabbar a.button.cur:hover {
+  background: var(--rm-bg) !important; color: var(--rm-accent) !important;
+  border-bottom-color: var(--rm-bg) !important; font-weight: 600;
+}
+.tabbar a.button.notifying { background: var(--rm-accent) !important; color: var(--rm-accent-ink) !important; }
+.userbar, .userbar .username { color: var(--rm-ink) !important; }
+
+/* ---------- Ausblenden: Lobby, Raumliste, Staff, News, Werbung ---------- */
+/* Rechte Spalte der Startseite = Raumliste/Chat-Rooms */
+.ps-room.rightroom, #room-rooms { display: none !important; }
+.ps-room.leftroom, #room- { width: auto !important; right: 0 !important; }
+/* Kachel „News“, Hinweis „neuer Client (auf Deutsch)“, „Join chat“-Box im Hauptmenü */
+.pm-window.newclient-embed, .pm-window.news-embed, .news-embed, .pm-window.news, .pm-window[data-newsid],
+.mainmenuwrapper .menugroup.newsitems, .mainmenu-news, .mainmenuwrapper .rightmenu { display: none !important; }
+/* Platz des PS-Logos links in der Tableiste freigeben */
+.maintabbar { margin-left: 8px !important; }
+.userbar .username { text-shadow: none !important; color: var(--rm-ink) !important; }
+/* Tab-Einträge für Rooms/Lobby/Staff in der Tableiste */
+.tabbar a[href$="/rooms"], .tabbar a[href$="/lobby"], .tabbar a[href$="/staff"],
+.tabbar li.roomtab-rooms, .tabbar li[data-roomid="staff"] { display: none !important; }
+/* Upload ins Server-Team-Archiv braucht Postgres (nicht vorhanden) */
+.teambuilder-uploaded-teams, button[name="showUploadedTeams"], button[name="uploadTeam"] { display: none !important; }
+
+/* ---------- Panels / Menüs ---------- */
+.menugroup, .pm-window, .mainmenuwrapper .menugroup {
+  background: var(--rm-panel) !important; border: 1px solid var(--rm-line) !important;
+  border-radius: var(--rm-radius) !important; box-shadow: var(--rm-shadow) !important; color: var(--rm-ink) !important;
+}
+.pm-window h3, .pm-window .pm-buttonbar { background: var(--rm-panel-2) !important; color: var(--rm-ink) !important; border-color: var(--rm-line) !important; }
+.pm-log { background: var(--rm-panel) !important; color: var(--rm-ink) !important; border-color: var(--rm-line) !important; }
+
+/* ---------- Buttons ---------- */
+.button, button.button, a.button {
+  background: var(--rm-panel) !important; color: var(--rm-ink) !important;
+  border: 1px solid var(--rm-line) !important; border-radius: var(--rm-radius-sm) !important;
+  box-shadow: none !important; text-shadow: none !important; font-family: var(--rm-font);
+}
+.button:hover, button.button:hover, a.button:hover { background: var(--rm-accent-soft) !important; border-color: var(--rm-accent) !important; }
+.button.disabled, .button:disabled { opacity: .55; }
+.mainmenu .button.big, .mainmenu1, .mainmenu2, .mainmenu3, .mainmenu4, .mainmenu5,
+button.big, .button.big {
+  background: var(--rm-accent) !important; color: var(--rm-accent-ink) !important; border-color: var(--rm-accent) !important;
+  font-weight: 700;
+}
+.mainmenu .button.big:hover, button.big:hover { filter: brightness(1.08); }
+
+/* ---------- Formulare ---------- */
+input.textbox, textarea.textbox, select, .select {
+  background: var(--rm-panel-2) !important; color: var(--rm-ink) !important;
+  border: 1px solid var(--rm-line) !important; border-radius: var(--rm-radius-sm) !important; box-shadow: none !important;
+  font-family: var(--rm-font);
+}
+input.textbox:focus, textarea.textbox:focus { border-color: var(--rm-accent) !important; outline: none; }
+
+/* ---------- Popups ---------- */
+.ps-overlay { background: rgba(10, 15, 25, .55) !important; }
+.ps-popup {
+  background: var(--rm-panel) !important; color: var(--rm-ink) !important;
+  border: 1px solid var(--rm-line) !important; border-radius: var(--rm-radius) !important; box-shadow: var(--rm-shadow) !important;
+}
+.ps-popup .buttonbar { border-color: var(--rm-line) !important; }
+
+/* ---------- Eingebettet im Portal: noch schlanker ---------- */
+/* Kopfleiste (Tabs Home/Teambuilder, Name, Ton, Optionen) übernimmt das Portal:
+   Kampf-Reiter = Unterreiter unter „Play“, Ton/Optionen = Buttons über dem Client. */
+html.rm-embedded #header { display: none !important; }
+html.rm-embedded .ps-room { top: 0 !important; }
