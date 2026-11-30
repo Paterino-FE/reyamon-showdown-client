@@ -156,6 +156,8 @@
 	padding: 5px 8px;
 	box-sizing: border-box;
 	max-width: 100%;
+	min-height: 32px;           /* sonst schrumpft das Feld (border-box + Padding) auf eine dünne Linie */
+	line-height: 1.4;
 }
 .ps-room .battle-log-add textarea:focus,
 .ps-room .battle-log-add .textbox:focus {

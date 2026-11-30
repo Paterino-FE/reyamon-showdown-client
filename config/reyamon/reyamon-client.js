@@ -1,6 +1,7 @@
 /* ReyaMon Showdown – kleine Client-Anpassungen (wird von patch-client.sh ans Ende von index-old.html gehängt).
  * - Im Portal eingebettet (iframe, gleiche Origin) → <html class="rm-embedded"> für schlankeres Theme-CSS.
  * - Lobby/Rooms/Staff nicht als Tabs öffnen (Lobby-Funktion wird nicht genutzt).
+ * - Eingebettet: großes Spielfeld (BattleRoom.updateLayout ersetzt, siehe bigLayout).
  */
 (function () {
 	var embedded = false;
@@ -14,4 +15,48 @@
 		});
 	}
 	setTimeout(tidy, 2500);
+
+	/* Großes Spielfeld (nur eingebettet im Portal): PS zeichnet die Bühne fest mit 640×360 und skaliert nur
+	 * nach unten; der Rest der Breite geht ans Log. Hier: Bühne bis 2× vergrößern, Log als feste Spalte
+	 * (320–440 px) rechts, Steuerung unter der Bühne in Bühnenbreite. Unter 900 px Breite → PS-Standard. */
+	function bigLayout() {
+		if (!window.BattleRoom || !BattleRoom.prototype.updateLayout) return setTimeout(bigLayout, 300);
+		var P = BattleRoom.prototype, orig = P.updateLayout;
+		if (P.__rmBig) return;
+		P.__rmBig = true;
+		var CONTROLS_MIN = 230;    // Platz für „What will … do?“, Attacken, Wechsel
+		P.updateLayout = function () {
+			var W = this.$el.width(), H = this.$el.height();
+			var parts = [this.$battle, this.$foeHint, this.$controls, this.$el.find('.battle-log'), this.$el.find('.battle-log-add'), this.$el.find('.ally-pokemon')];
+			if (!W || W < 900 || this.battle.hardcoreMode) {
+				if (this.__rmScaled) {
+					this.__rmScaled = false;
+					parts.forEach(function ($x) { if ($x) $x.css({ left: '', width: '', top: '' }); });
+				}
+				return orig.apply(this, arguments);
+			}
+			var logW = Math.max(320, Math.min(440, Math.round(W * 0.28)));
+			var scale = Math.min((W - logW) / 640, (H - CONTROLS_MIN) / 360, 2);
+			if (!(scale > 1)) scale = 1;
+			var bw = Math.round(640 * scale), bh = Math.round(360 * scale);
+			this.battle.messageShownTime = 1;
+			this.$el.removeClass('small-layout tiny-layout showing-chat');
+			this.$battle.css('transform', 'scale(' + scale + ')');
+			this.$foeHint.css('transform', 'scale(' + scale + ')');
+			this.$controls.css({ top: bh + 10, width: bw, left: 0 });
+			this.$el.find('.ally-pokemon').css({ top: Math.round(280 * scale), width: bw });
+			this.$el.find('.battle-log, .battle-log-add').css({ left: bw });
+			this.__rmScaled = true;
+			if (this.$chat) this.$chatFrame.scrollTop(this.$chat.height());
+		};
+		// bestehende Kampfräume sofort neu anordnen, danach bei jeder Größenänderung
+		var relayout = function () {
+			if (!window.app || !app.rooms) return;
+			for (var id in app.rooms) { var r = app.rooms[id]; if (r && r.updateLayout && r.$battle) try { r.updateLayout(); } catch (e) {} }
+		};
+		relayout();
+		var t = 0;
+		window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(relayout, 60); });
+	}
+	if (embedded) bigLayout();
 })();
