@@ -9,7 +9,10 @@
 #
 # Lizenz: Client ist AGPL-3.0 → geänderter Quelltext muss für Nutzer erreichbar sein.
 set -euo pipefail
-# Optional: Pfad zum Client-Repo (Standard: Server-Checkout)
+# Optional: $1 = Pfad zum Client-Repo (Standard: Server-Checkout)
+#           $2 = Ordner mit den Theme-Dateien (Standard: Ordner dieses Skripts;
+#                auf dem Server /opt/showdown/tools, lokal infra/client)
+THEME_DIR="${2:-${RM_THEME_DIR:-$(cd "$(dirname "$0")" && pwd)}}"
 cd "${1:-/opt/showdown/pokemon-showdown-client}/play.pokemonshowdown.com"
 
 CJS=src/oldclient/client.js
@@ -36,8 +39,44 @@ if ! grep -q "<title>ReyaMon Showdown" "$IDX"; then
 	sed -i "s|<title>Showdown!</title>|<title>ReyaMon Showdown – Battle</title>|" "$IDX"
 fi
 
+# 3b) Teambuilder: Werte-Balken bei eigenen Little-Cup-Formaten (ID enthält "littlecup", endet aber
+#     nicht auf "lc") auf Level-5-Maßstab rechnen – sonst sind die Balken nur 1–2 px breit.
+TBJS=src/oldclient/client-teambuilder.js
+if ! grep -q "REYAMON littlecup" "$TBJS"; then
+	sed -i "s|var isLC = baseFormat.startsWith('lc') \|\| baseFormat.endsWith('lc');|var isLC = baseFormat.startsWith('lc') \|\| baseFormat.endsWith('lc') \|\| baseFormat.includes('littlecup'); /* REYAMON littlecup */|" "$TBJS"
+fi
+
+# 4) ReyaMon-Theme: Dateien nach style/reyamon/ kopieren und (einmalig) in index-old.html einbinden.
+#    Reihenfolge: reyamon-theme.css → theme-battle.css → theme-teambuilder.css (+ JS).
+#    Fehlende Dateien werden übersprungen; beim nächsten Lauf (wenn vorhanden) nachgetragen.
+#    Der Build (node build) cachebustet die URLs; deploy-client.sh liefert style/ mit aus.
+mkdir -p style/reyamon
+ANCHOR='font-awesome.css?" />'
+LAST="$ANCHOR"
+for f in reyamon-theme.css theme-battle.css theme-teambuilder.css; do
+	[ -f "$THEME_DIR/$f" ] || { echo "  (Theme $f fehlt – übersprungen)"; continue; }
+	cp "$THEME_DIR/$f" "style/reyamon/$f"
+	TAG="<link rel=\"stylesheet\" href=\"//play.pokemonshowdown.com/style/reyamon/$f?\" />"
+	if ! grep -qF "style/reyamon/$f" "$IDX"; then
+		# direkt hinter die zuletzt eingefügte Theme-Zeile (bzw. font-awesome) setzen → Reihenfolge bleibt
+		awk -v anchor="$LAST" -v tag="$TAG" '{ print } index($0, anchor) && !done { print tag; done = 1 }' "$IDX" > "$IDX.tmp" && mv "$IDX.tmp" "$IDX"
+	fi
+	LAST="style/reyamon/$f?\" />"
+done
+for f in reyamon-client.js theme-teambuilder.js; do
+	[ -f "$THEME_DIR/$f" ] || continue
+	cp "$THEME_DIR/$f" "style/reyamon/$f"
+	if ! grep -qF "style/reyamon/$f" "$IDX"; then
+		TAG="<script src=\"//play.pokemonshowdown.com/style/reyamon/$f?\"></script>"
+		# ans Dateiende (index-old.html hat kein </body>; dort stehen alle Client-Skripte)
+		printf '%s\n' "$TAG" >> "$IDX"
+	fi
+done
+
 echo "Prüfung:"
+grep -c "style/reyamon/" "$IDX" | sed 's/^/  Theme-Dateien: /'
 grep -c "<title>ReyaMon Showdown" "$IDX" | sed 's/^/  Titel:         /'
 grep -c "root: Config.clientRoot" "$CJS" | sed 's/^/  Backbone root: /'
 grep -c "REYAMON clientRoot" "$CJS" | sed 's/^/  Link-Präfix:   /'
 grep -c "REYAMON sameorigin" "$IDX" | sed 's/^/  Frame-Schutz:  /'
+grep -c "REYAMON littlecup" "$TBJS" | sed 's/^/  LC-Balken:     /'

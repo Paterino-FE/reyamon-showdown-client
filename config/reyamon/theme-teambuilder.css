@@ -1,0 +1,657 @@
+/*
+ * ReyaMon Showdown – Teambuilder-Theme (Agent E; Team-Liste v2 mit theme-teambuilder.js)
+ * Wird nach reyamon-theme.css eingebunden (siehe patch-client.sh). Gilt nur für den
+ * Teambuilder-Raum des klassischen Clients (#room-teambuilder).
+ *
+ * Grundsätze:
+ *  - Nur Optik: Farben, Rahmen, Radien, Schrift, Abstände. Die festen Maße/Positionen des
+ *    Clients (setchart 626 px, setcol-Breiten, absolute Panes) bleiben, damit nichts verrutscht.
+ *  - Farben nur über die gemeinsamen Variablen aus reyamon-theme.css (mit Fallbacks).
+ *  - Scope über die Raum-ID (#room-teambuilder) → schlägt auch die .dark-Regeln des Clients.
+ *  - Server-Upload von Teams gibt es bei uns nicht → entsprechende Buttons ausgeblendet.
+ */
+
+/* ===================== Grundlage ===================== */
+/* Der Client setzt die Raumbreite per Inline-Style auf ~die halbe Fläche (Platz für die
+   Raumliste rechts). Die Raumliste ist bei uns ausgeblendet → Teambuilder nutzt die volle Breite. */
+#room-teambuilder.ps-room { width: auto !important; right: 0 !important; }
+#room-teambuilder {
+  font-family: var(--rm-font, "Segoe UI", system-ui, -apple-system, sans-serif);
+  color: var(--rm-ink, #1d2330);
+  background: var(--rm-bg, #f4f5f7) !important;
+}
+#room-teambuilder a { color: var(--rm-link, #2a5bd7); }
+#room-teambuilder code {
+  background: var(--rm-panel-2, #f4f5f7); color: var(--rm-ink, #1d2330);
+  border: 1px solid var(--rm-line, #e2e5ea); border-radius: 4px; padding: 0 4px; font-size: .9em;
+}
+#room-teambuilder h2 {
+  font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+  font-weight: 700; font-size: 1.35rem; color: var(--rm-ink, #1d2330); margin: 14px 0 10px;
+}
+#room-teambuilder h2 small { color: var(--rm-muted, #6b7385); font-weight: 400; }
+
+/* Buttons im Teambuilder (zusätzlich zu den globalen .button-Regeln) */
+#room-teambuilder .button,
+#room-teambuilder button.button {
+  font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+  border-radius: var(--rm-radius-sm, 6px);
+}
+#room-teambuilder .button.big,
+#room-teambuilder button.big {
+  font-size: 10.5pt; padding: 6px 14px; font-weight: 600;
+}
+#room-teambuilder button[name="newTop"][value="team"],
+#room-teambuilder button[name="new"][value="team"],
+#room-teambuilder button[name="addPokemon"].big {
+  background: var(--rm-accent, #d63c3c) !important; color: var(--rm-accent-ink, #fff) !important;
+  border-color: var(--rm-accent, #d63c3c) !important;
+}
+#room-teambuilder button[name="newTop"][value="team"]:hover,
+#room-teambuilder button[name="new"][value="team"]:hover,
+#room-teambuilder button[name="addPokemon"].big:hover { filter: brightness(1.08); }
+
+/* Eingaben */
+#room-teambuilder input.textbox,
+#room-teambuilder textarea.textbox,
+#room-teambuilder .textbox {
+  background: var(--rm-panel-2, #f4f5f7); color: var(--rm-ink, #1d2330);
+  border: 1px solid var(--rm-line, #e2e5ea); border-radius: var(--rm-radius-sm, 6px);
+  font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+  box-shadow: none;
+}
+#room-teambuilder input.textbox:focus,
+#room-teambuilder textarea.textbox:focus {
+  border-color: var(--rm-accent, #d63c3c); outline: 0;
+  box-shadow: 0 0 0 3px var(--rm-accent-soft, rgba(214,60,60,.12));
+}
+#room-teambuilder input.searchinput { padding: 6px 10px; min-width: 200px; vertical-align: middle; }
+
+/* Server-Upload gibt es bei uns nicht (Postgres fehlt) */
+#room-teambuilder button[name="showUploadedTeams"],
+#room-teambuilder button[name="send"][value="/teams"],
+#room-teambuilder p:has(> button[name="psExport"]),
+#room-teambuilder button[name="psExport"],
+#room-teambuilder button[name="uploadTeam"],
+#room-teambuilder .teambuilder-uploaded-teams,
+#room-teambuilder .storage-warning { display: none !important; }
+
+/* Begrüßungs-Spielerei („Hi – Did you have a good day?“) ausblenden */
+#room-teambuilder .teampane > h2:has(+ p + p > button[name="greeting"]),
+#room-teambuilder .teampane > p:has(+ p > button[name="greeting"]),
+#room-teambuilder .teampane > p:has(> button[name="greeting"]) { display: none; }
+
+/* ===================== Team-Liste: Ordnerleiste + Karten (v2) =====================
+   Zusammen mit theme-teambuilder.js: das JS ersetzt Format-IDs durch lesbare Namen, baut die
+   Werkzeugleiste (.rm-tb-toolbar), die Aktionsknöpfe (.rm-team-actions) und den Speicher-Hinweis
+   (.rm-tb-note). Ohne JS bleibt alles benutzbar (nur weniger hübsch). */
+
+/* --- Ordnerleiste links: Tabelle des Clients → schlichte Liste --- */
+#room-teambuilder .folderpane {
+  width: 200px; border-left: 0; padding: 0; box-sizing: border-box;
+  background: var(--rm-panel, #fff); border-right: 1px solid var(--rm-line, #e2e5ea);
+}
+#room-teambuilder .teampane { left: 200px; }
+@media (max-width: 899px) {
+  #room-teambuilder .folderpane { width: 172px; }
+  #room-teambuilder .teampane { left: 172px; }
+}
+#room-teambuilder .folderlist { display: block; width: auto; height: auto; padding: 10px 0 16px; }
+#room-teambuilder .folderlist .folder { display: block; height: auto; }
+#room-teambuilder .folderlistbefore,
+#room-teambuilder .folderlistafter,
+#room-teambuilder .folderhack1,
+#room-teambuilder .folderhack2 { display: none; }
+#room-teambuilder .folderhack3 { position: static; height: auto; }
+#room-teambuilder .folderlist .foldersep { display: block; height: 0; margin: 8px 12px; border-top: 1px solid var(--rm-line, #e2e5ea); }
+#room-teambuilder .folderlist .foldersep:before { display: none; }
+#room-teambuilder .folderpane h3,
+#room-teambuilder .folderpane .text {
+  background: transparent; border: 0; height: auto; width: auto;
+  padding: 8px 14px 4px; margin: 0;
+  color: var(--rm-muted, #6b7385);
+  font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+  font-size: 7.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: .07em;
+}
+#room-teambuilder .folder .selectFolder,
+#room-teambuilder .folder.cur .selectFolder,
+#room-teambuilder .folder.cur .selectFolder:hover,
+#room-teambuilder .folder.cur .selectFolder:active {
+  display: block; box-sizing: border-box; width: auto; max-width: none; height: auto;
+  margin: 1px 8px; padding: 6px 10px; border: 0; border-radius: var(--rm-radius-sm, 6px);
+  background: transparent; color: var(--rm-ink, #1d2330);
+  font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif); font-size: 9.5pt; font-weight: 500;
+  line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: background .12s, color .12s;
+}
+#room-teambuilder .folder .selectFolder:hover { background: var(--rm-panel-2, #f4f5f7); }
+#room-teambuilder .folder.cur .selectFolder,
+#room-teambuilder .folder.cur .selectFolder:hover,
+#room-teambuilder .folder.cur .selectFolder:active {
+  background: var(--rm-accent-soft, rgba(214,60,60,.12)); color: var(--rm-accent, #d63c3c);
+  font-weight: 700; cursor: default;
+}
+#room-teambuilder .folder .selectFolder.active,                /* Drag-&-Drop-Ziel */
+#room-teambuilder .folder .selectFolder.active:hover {
+  background: var(--rm-accent, #d63c3c); color: var(--rm-accent-ink, #fff);
+}
+#room-teambuilder .folderpane i { width: 18px; color: var(--rm-muted, #6b7385); }
+#room-teambuilder .folder.cur i { color: var(--rm-accent, #d63c3c); }
+#room-teambuilder .folder .selectFolder.active i { color: var(--rm-accent-ink, #fff); }
+#room-teambuilder .folder .selectFolder em { font-style: normal; color: inherit; }
+/* „+ Format folder“ / „+ New folder“ dezent */
+#room-teambuilder .folder .selectFolder[data-value="+"],
+#room-teambuilder .folder .selectFolder[data-value="++"] { color: var(--rm-muted, #6b7385); font-size: 9pt; }
+#room-teambuilder .folder .selectFolder[data-value="+"]:hover,
+#room-teambuilder .folder .selectFolder[data-value="++"]:hover { color: var(--rm-accent, #d63c3c); }
+#room-teambuilder .folder .plusonefolder { background: var(--rm-good, #1f9d55) !important; }
+
+/* --- Kopf + Werkzeugleiste --- */
+#room-teambuilder .teampane { background: var(--rm-bg, #f4f5f7); padding: 6px 18px 24px; box-sizing: border-box; }
+#room-teambuilder .teampane > h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 12px 0 10px; }
+#room-teambuilder .teampane > h2 > i { color: var(--rm-muted, #6b7385); }
+#room-teambuilder .teampane > h2 small {
+  font-size: 9pt; font-weight: 700 !important; color: var(--rm-muted, #6b7385);
+  background: var(--rm-panel-2, #eef0f4); border: 1px solid var(--rm-line, #e2e5ea);
+  border-radius: 999px; padding: 1px 8px;
+}
+#room-teambuilder .teampane > h2 .button.small { margin-left: 2px !important; font-size: 8.5pt; padding: 3px 9px; font-weight: 600; }
+#room-teambuilder .rm-tb-toolbar,
+#room-teambuilder .teampane > p:has(> button[name="newTop"]) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px;
+}
+#room-teambuilder .teampane button[name="newTop"].big {
+  font-size: 9.5pt; padding: 7px 14px; margin: 0; height: 34px; box-sizing: border-box;
+}
+#room-teambuilder .teampane button[name="newTop"][value="box"] {
+  background: var(--rm-panel, #fff) !important; color: var(--rm-ink, #1d2330) !important;
+  border: 1px solid var(--rm-line, #e2e5ea) !important; box-shadow: none !important;
+}
+#room-teambuilder .teampane button[name="newTop"][value="box"]:hover { border-color: var(--rm-accent, #d63c3c) !important; color: var(--rm-accent, #d63c3c) !important; }
+#room-teambuilder .teampane button[name="newTop"] i { margin-right: 4px; }
+#room-teambuilder .teampane input#teamSearchBar {
+  flex: 1 1 180px; min-width: 0; max-width: 360px; height: 34px; box-sizing: border-box; margin: 0 0 0 auto;
+  padding: 6px 12px 6px 32px; border-radius: 999px; background-color: var(--rm-panel, #fff);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238a92a3' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: 12px center;
+}
+/* zweite Knopfreihe unter der Liste (doppelt) ausblenden */
+#room-teambuilder .teampane > p:has(> button[name="new"]) { display: none; }
+
+/* --- Karten-Raster --- */
+#room-teambuilder .teamlist {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px;
+  margin: 0 0 18px; padding: 0;
+}
+#room-teambuilder .teamlist li { position: relative; margin: 0; padding: 0; display: block; min-width: 0; }
+#room-teambuilder .teamlist li:not(:has(> .team)) { grid-column: 1 / -1; }   /* Hinweise, Undo, leer */
+#room-teambuilder .teamlist li:has(> .team.pc-box) { grid-column: 1 / -1; }
+#room-teambuilder .teamlist li > p { margin: 4px 0; color: var(--rm-muted, #6b7385); }
+#room-teambuilder .teamlist .team {
+  position: relative; display: block; width: 100%; max-width: none; height: auto; min-height: 84px; box-sizing: border-box;
+  margin: 0; padding: 10px 12px 8px 14px; white-space: normal; text-align: left; cursor: pointer;
+  background: var(--rm-panel, #fff); color: var(--rm-ink, #1d2330);
+  border: 1px solid var(--rm-line, #e2e5ea); border-radius: var(--rm-radius, 10px);
+  box-shadow: var(--rm-shadow, 0 1px 3px rgba(20,30,50,.08));
+  font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+  transition: transform .12s, border-color .12s, box-shadow .12s;
+}
+#room-teambuilder .teamlist .team::before {                     /* roter Akzentstreifen */
+  content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--rm-accent, #d63c3c);
+}
+#room-teambuilder .teamlist .team.pc-box::before { background: var(--rm-muted, #6b7385); }
+#room-teambuilder .teamlist .team.team-hover,
+#room-teambuilder .teamlist .team:hover { border-color: var(--rm-accent, #d63c3c); transform: translateY(-1px); }
+#room-teambuilder .team.team-hover,
+#room-teambuilder .team:active,
+#room-teambuilder .team:focus {
+  background: var(--rm-panel, #fff); color: var(--rm-ink, #1d2330);
+  border-color: var(--rm-accent, #d63c3c); box-shadow: var(--rm-shadow, none); outline: 0;
+}
+#room-teambuilder .teamlist .team strong {
+  display: block; height: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  text-align: left; line-height: 1.3; font-size: 11pt; font-weight: 700; color: var(--rm-ink, #1d2330);
+}
+/* Kopfzeile der Karte: Format · Ordner (Platz rechts für die Aktionsknöpfe) */
+#room-teambuilder .teamlist .team strong > span {
+  display: block; min-height: 20px; padding-right: 64px; margin-bottom: 1px;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: 8pt; font-weight: 600; color: var(--rm-muted, #6b7385); letter-spacing: .01em; line-height: 20px;
+}
+#room-teambuilder .teamlist .rm-fmt { color: var(--rm-accent, #d63c3c); font-weight: 700; }
+#room-teambuilder .teamlist .rm-fmt.rm-nofmt { color: var(--rm-muted, #6b7385); font-weight: 600; }
+#room-teambuilder .teamlist .rm-folder { margin-left: 8px; }
+#room-teambuilder .teamlist .rm-folder i { margin-right: 3px; }
+#room-teambuilder .teamlist .team small {
+  display: block; height: auto; min-height: 30px; margin: 4px 0 0 -3px; padding: 0;
+  text-align: left; white-space: nowrap; overflow: hidden;
+}
+#room-teambuilder .teamlist .team.pc-box small { white-space: normal; }
+#room-teambuilder .teamlist .team small em { display: block; margin: 0; padding: 0; text-align: left; color: var(--rm-muted, #6b7385); font-size: 9pt; line-height: 30px; }
+#room-teambuilder .teamlist .dragging .team { opacity: .4; }
+
+/* Aktionsknöpfe (Bearbeiten ist die Karte selbst) oben rechts in der Karte */
+#room-teambuilder .teamlist li > button[name="edit"] { display: none; }
+#room-teambuilder .rm-team-actions { position: absolute; top: 7px; right: 7px; display: flex; gap: 2px; z-index: 1; }
+#room-teambuilder .teamlist button,
+#room-teambuilder .setmenu button {
+  font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif); font-size: 9pt;
+  color: var(--rm-muted, #6b7385); border-radius: var(--rm-radius-sm, 6px); padding: 3px 7px;
+}
+#room-teambuilder .rm-team-actions button {
+  width: 28px; height: 26px; padding: 0; margin: 0; font-size: 0; line-height: 26px; text-align: center;
+  background: transparent; border: 1px solid transparent;
+}
+#room-teambuilder .rm-team-actions button i { font-size: 13px; margin: 0; }
+#room-teambuilder .teamlist button:hover,
+#room-teambuilder .setmenu button:hover {
+  background: var(--rm-accent-soft, rgba(214,60,60,.12)); border-color: transparent; color: var(--rm-ink, #1d2330);
+}
+#room-teambuilder .teamlist button[name="delete"]:hover,
+#room-teambuilder .setmenu button[name="deleteSet"]:hover { color: var(--rm-bad, #d63c3c); }
+#room-teambuilder .teamlist .dragging .rm-team-actions { visibility: hidden; }
+#room-teambuilder .teamlist button[name="undoDelete"] {
+  background: var(--rm-panel, #fff); border: 1px solid var(--rm-line, #e2e5ea); color: var(--rm-ink, #1d2330);
+  padding: 6px 12px; font-weight: 600;
+}
+
+/* --- Speicher-Hinweis + Backup (eine kompakte Box) --- */
+#room-teambuilder .rm-tb-note {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; max-width: 760px;
+  margin: 4px 0 10px; padding: 10px 14px; box-sizing: border-box;
+  background: var(--rm-panel, #fff); border: 1px solid var(--rm-line, #e2e5ea);
+  border-radius: var(--rm-radius, 10px); color: var(--rm-muted, #6b7385); font-size: 9pt; line-height: 1.45;
+}
+#room-teambuilder .rm-tb-note > i.fa { color: var(--rm-warn, #b07d00); font-size: 15px; }
+#room-teambuilder .rm-tb-note .rm-tb-note-text { flex: 1 1 260px; min-width: 0; }
+#room-teambuilder .rm-tb-note strong { color: var(--rm-ink, #1d2330); }
+#room-teambuilder .rm-tb-note .button { margin: 0; white-space: nowrap; font-size: 9pt; padding: 5px 12px; font-weight: 600; }
+/* Fallback ohne JS: Hinweise unter der Liste dezent */
+#room-teambuilder .teampane > p:has(> strong > code),
+#room-teambuilder .teampane > p:has(> code) {
+  max-width: 640px; color: var(--rm-muted, #6b7385); font-size: 9pt; line-height: 1.5;
+}
+
+/* Zwischenablage (kopierte Sets) */
+#room-teambuilder .teambuilder-clipboard-container {
+  background: var(--rm-panel, #fff); border: 1px solid var(--rm-line, #e2e5ea);
+  border-radius: var(--rm-radius, 10px); box-shadow: var(--rm-shadow, none);
+}
+#room-teambuilder .teambuilder-clipboard-title { color: var(--rm-muted, #6b7385); font-weight: 700; }
+#room-teambuilder .teambuilder-clipboard-data,
+#room-teambuilder .teambuilder-clipboard-data:hover {
+  background: var(--rm-panel-2, #f4f5f7); color: var(--rm-ink, #1d2330); border-color: var(--rm-line, #e2e5ea);
+}
+
+/* ===================== Team-Ansicht ===================== */
+#room-teambuilder .teamwrapper > .pad { padding-left: 12px; }
+#room-teambuilder input.teamnameedit { font-weight: 600; font-size: 10.5pt; padding: 5px 10px; }
+#room-teambuilder .teamchartbox {
+  border-top: 1px solid var(--rm-line, #e2e5ea); background: var(--rm-bg, #f4f5f7);
+}
+#room-teambuilder .teamchart { padding: 2px 14px 16px 12px; }
+#room-teambuilder .teamchart li.format-select { padding: 10px 0 6px; }
+#room-teambuilder .teamchart li.format-select label {
+  color: var(--rm-muted, #6b7385); font-size: 7.5pt; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 3px;
+}
+#room-teambuilder .formatselect,
+#room-teambuilder button.select {
+  background: var(--rm-panel, #fff) !important; color: var(--rm-ink, #1d2330) !important;
+  border: 1px solid var(--rm-line, #e2e5ea) !important; border-radius: var(--rm-radius-sm, 6px) !important;
+  font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif) !important; font-weight: 600;
+  box-shadow: none !important;
+}
+#room-teambuilder .formatselect:hover { border-color: var(--rm-accent, #d63c3c) !important; }
+#room-teambuilder button[name="validate"] { font-weight: 600; }
+#room-teambuilder label[name="editMessage"] { color: var(--rm-muted, #6b7385); font-size: 9pt; }
+
+/* Set-Menü über jeder Karte */
+#room-teambuilder .setmenu button i { color: inherit; }
+
+/* Set-Karte */
+#room-teambuilder .setchart {
+  background: var(--rm-panel, #fff) no-repeat scroll 10px 5px none;
+  border: 1px solid var(--rm-line, #e2e5ea); border-radius: var(--rm-radius, 10px);
+  box-shadow: var(--rm-shadow, 0 1px 3px rgba(20,30,50,.08));
+  color: var(--rm-ink, #1d2330);
+}
+#room-teambuilder .setchart-nickname {
+  background: var(--rm-panel, #fff);
+  border: 1px solid var(--rm-line, #e2e5ea); border-radius: var(--rm-radius-sm, 6px);
+  box-shadow: var(--rm-shadow, none); z-index: 1;
+}
+#room-teambuilder .setchart label,
+#room-teambuilder .setchart-nickname label,
+#room-teambuilder .setchart .statrow-head em {
+  color: var(--rm-muted, #6b7385);
+  font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+  font-size: 7pt; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+}
+#room-teambuilder .setcol-icon label { text-shadow: none; }
+#room-teambuilder .setchart input,
+#room-teambuilder .setchart-nickname input {
+  background: var(--rm-panel-2, #f4f5f7); color: var(--rm-ink, #1d2330);
+  border: 1px solid var(--rm-line, #e2e5ea); border-radius: var(--rm-radius-sm, 6px);
+  font-size: 9.5pt; padding: 1px 5px; box-sizing: border-box; height: 22px;
+}
+#room-teambuilder .setchart input:hover,
+#room-teambuilder .setchart-nickname input:hover { border-color: var(--rm-muted, #6b7385); }
+#room-teambuilder .setchart input:focus,
+#room-teambuilder .setchart-nickname input:focus {
+  background: var(--rm-panel, #fff); border-color: var(--rm-accent, #d63c3c); outline: 0;
+  box-shadow: 0 0 0 2px var(--rm-accent-soft, rgba(214,60,60,.12));
+}
+#room-teambuilder .setchart input.incomplete { color: var(--rm-bad, #d63c3c); border-color: var(--rm-bad, #d63c3c); }
+
+/* Details- und Stats-Knöpfe in der Karte */
+#room-teambuilder .setdetails,
+#room-teambuilder .setstats {
+  background: var(--rm-panel-2, #f4f5f7); color: var(--rm-ink, #1d2330);
+  border: 1px solid var(--rm-line, #e2e5ea); border-radius: var(--rm-radius-sm, 6px);
+  box-shadow: none; font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+}
+#room-teambuilder .setdetails:hover,
+#room-teambuilder .setstats:hover {
+  background: var(--rm-panel, #fff); border-color: var(--rm-accent, #d63c3c); box-shadow: none;
+}
+#room-teambuilder .setdetails:focus,
+#room-teambuilder .setstats:focus,
+#room-teambuilder .setdetails:active,
+#room-teambuilder .setstats:active {
+  background: var(--rm-panel, #fff); border: 2px solid var(--rm-accent, #d63c3c); box-shadow: none;
+}
+#room-teambuilder .setdetails .detailcell { border-left-color: var(--rm-line, #e2e5ea); color: var(--rm-ink, #1d2330); }
+#room-teambuilder .setstats em,
+#room-teambuilder .setstats small { color: var(--rm-ink, #1d2330); }
+#room-teambuilder .setstats .statgraph span { border-radius: 3px; }   /* Farbe setzt der Client inline */
+#room-teambuilder .setcol-details .itemicon { opacity: 1; }
+
+/* Hinzufügen-Knopf am Ende */
+#room-teambuilder .teamchart li > button[name="addPokemon"].big { margin-top: 12px; }
+
+/* Export-/Import-Bereich */
+#room-teambuilder .teamedit textarea,
+#room-teambuilder textarea.pokemonedit {
+  font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-size: 9.5pt; line-height: 1.45;
+  background: var(--rm-panel, #fff); color: var(--rm-ink, #1d2330);
+  border: 1px solid var(--rm-line, #e2e5ea); border-radius: var(--rm-radius, 10px);
+  padding: 10px 12px; box-sizing: border-box;
+}
+#room-teambuilder .teambuilder-pokemon-import {
+  background: var(--rm-panel, #fff); border: 1px solid var(--rm-line, #e2e5ea);
+  border-radius: var(--rm-radius, 10px); box-shadow: var(--rm-shadow, none); padding: 8px;
+}
+
+/* ===================== Einzel-Set-Ansicht: Pokémon-Leiste oben ===================== */
+#room-teambuilder .teambar button {
+  background: var(--rm-panel, #fff); color: var(--rm-ink, #1d2330);
+  border: 1px solid var(--rm-line, #e2e5ea); border-top: 0;
+  border-radius: 0 0 var(--rm-radius-sm, 6px) var(--rm-radius-sm, 6px);
+  margin: 0 3px 0 0; height: 42px; width: 86px;
+  font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif); font-size: 8pt; font-weight: 600;
+  box-shadow: var(--rm-shadow, none);
+}
+#room-teambuilder .teambar button:hover { background: var(--rm-accent-soft, rgba(214,60,60,.12)); border-color: var(--rm-accent, #d63c3c); }
+#room-teambuilder .teambar button:active { background: var(--rm-accent-soft, rgba(214,60,60,.12)); }
+/* aktuelles Pokémon (der Client deaktiviert dessen Knopf) */
+#room-teambuilder .teambar button:disabled,
+#room-teambuilder .teambar button:disabled:hover,
+#room-teambuilder .teambar button:disabled:active {
+  opacity: 1; cursor: default; color: var(--rm-accent, #d63c3c);
+  background: var(--rm-bg, #f4f5f7); border: 1px solid var(--rm-accent, #d63c3c); border-top: 0;
+  box-shadow: inset 0 -3px 0 var(--rm-accent, #d63c3c);
+}
+#room-teambuilder .teambar button[name="addPokemon"] { width: 40px; color: var(--rm-muted, #6b7385); }
+
+/* ===================== Such-/Auswahllisten (Pokémon, Items, Moves …) ===================== */
+#room-teambuilder .teambuilder-results { background: var(--rm-bg, #f4f5f7); color: var(--rm-ink, #1d2330); }
+@media (max-width: 639px), (max-height: 410px) {
+  #room-teambuilder .teambuilder-results { background: var(--rm-bg, #f4f5f7); color: var(--rm-ink, #1d2330); }
+}
+#room-teambuilder .resultheader h3,
+#room-teambuilder .utilichart h3 {
+  background: transparent; color: var(--rm-muted, #6b7385);
+  border: 0; border-bottom: 1px solid var(--rm-line, #e2e5ea); box-shadow: none; text-shadow: none;
+  font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif);
+  font-size: 8pt; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+  margin: 8px 8px 0; padding: 4px 2px;
+}
+#room-teambuilder .utilichart li > a {
+  border-radius: var(--rm-radius-sm, 6px); border: 1px solid transparent; color: var(--rm-ink, #1d2330);
+}
+#room-teambuilder .teambuilder-results .result a:hover,
+#room-teambuilder .teambuilder-results .result a.hover {
+  background: var(--rm-accent-soft, rgba(214,60,60,.12)); border-color: transparent;
+}
+#room-teambuilder .teambuilder-results .result a.cur,
+#room-teambuilder .teambuilder-results .result a.cur:hover,
+#room-teambuilder .teambuilder-results .result a.cur.hover,
+#room-teambuilder .utilichart li > a.cur {
+  background: var(--rm-panel, #fff); border-color: var(--rm-accent, #d63c3c);
+  box-shadow: inset 3px 0 0 var(--rm-accent, #d63c3c);
+}
+#room-teambuilder .utilichart .col { color: var(--rm-ink, #1d2330); }
+#room-teambuilder .utilichart .cur .col,
+#room-teambuilder .utilichart a:hover .col { color: var(--rm-ink, #1d2330); }
+#room-teambuilder .utilichart .numcol,
+#room-teambuilder .utilichart small,
+#room-teambuilder .utilichart .movedesccol,
+#room-teambuilder .utilichart .itemdesccol { color: var(--rm-muted, #6b7385); }
+#room-teambuilder .utilichart .namecol,
+#room-teambuilder .utilichart .pokemonnamecol,
+#room-teambuilder .utilichart .movenamecol { color: var(--rm-ink, #1d2330); font-weight: 600; }
+#room-teambuilder .utilichart .bstcol em { color: var(--rm-muted, #6b7385); }
+#room-teambuilder .utilichart .illegalcol em,
+#room-teambuilder .utilichart .filtercol em { color: var(--rm-muted, #6b7385); }
+#room-teambuilder .utilichart li > em { color: var(--rm-muted, #6b7385); }
+
+/* Sortierzeile */
+#room-teambuilder .utilichart .sortrow {
+  background: var(--rm-panel-2, #eef0f4); border-bottom: 1px solid var(--rm-line, #e2e5ea); color: var(--rm-muted, #6b7385);
+}
+#room-teambuilder .utilichart .sortcol {
+  background: transparent; color: var(--rm-muted, #6b7385);
+  font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif); font-size: 7.5pt; font-weight: 600;
+}
+#room-teambuilder .utilichart .sortcol:hover { background: var(--rm-accent-soft, rgba(214,60,60,.12)); color: var(--rm-ink, #1d2330); }
+#room-teambuilder .utilichart .sortcol.cur,
+#room-teambuilder .utilichart .sortcol.numsortcol.cur,
+#room-teambuilder .utilichart .sortcol.numsortcol.cur:hover {
+  background: var(--rm-panel, #fff); color: var(--rm-accent, #d63c3c); font-weight: 700;
+}
+
+/* Filter-Chips (z. B. „Type: Fire ×“) */
+#room-teambuilder .utilichart .filter,
+#room-teambuilder .searchboxwrapper .filter {
+  background: var(--rm-accent-soft, rgba(214,60,60,.12)); color: var(--rm-ink, #1d2330);
+  border: 1px solid transparent; border-radius: 999px; padding: 1px 8px;
+  font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif); font-weight: 600;
+}
+#room-teambuilder .utilichart .filter:hover,
+#room-teambuilder .searchboxwrapper .filter:hover { border-color: var(--rm-accent, #d63c3c); color: var(--rm-muted, #6b7385); }
+#room-teambuilder .utilichart .filter i,
+#room-teambuilder .searchboxwrapper .filter i { color: var(--rm-muted, #6b7385); }
+
+/* ===================== Werte (EVs/IVs/Natur) ===================== */
+#room-teambuilder .statform { color: var(--rm-ink, #1d2330); font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif); }
+#room-teambuilder .statform p.suggested small { color: var(--rm-muted, #6b7385); }
+#room-teambuilder .statform .col { color: var(--rm-ink, #1d2330); }
+#room-teambuilder .statform .col div em { color: var(--rm-muted, #6b7385); }
+#room-teambuilder .statform .graphcol div span {        /* Basiswert-Balken, Farbe kommt inline */
+  border: 0; border-radius: 4px; height: 9px;
+}
+#room-teambuilder .statform input.numform {
+  border-radius: var(--rm-radius-sm, 6px); text-align: center; height: 20px; box-sizing: border-box;
+}
+#room-teambuilder .statform .evslider,
+#room-teambuilder .statform input[type="range"] { accent-color: var(--rm-accent, #d63c3c); }
+#room-teambuilder .statform .totalev b { color: var(--rm-bad, #d63c3c); }
+#room-teambuilder .statform select,
+#room-teambuilder .detailsform select {
+  background: var(--rm-panel-2, #f4f5f7); color: var(--rm-ink, #1d2330);
+  border: 1px solid var(--rm-line, #e2e5ea); border-radius: var(--rm-radius-sm, 6px); padding: 3px 6px;
+}
+#room-teambuilder .statform kbd,
+#room-teambuilder .statform .protip kbd {
+  background: var(--rm-panel-2, #f4f5f7); border: 1px solid var(--rm-line, #e2e5ea); border-radius: 4px;
+}
+
+/* Details (Level, Geschlecht, Shiny, Tera …) */
+#room-teambuilder .detailsform { color: var(--rm-ink, #1d2330); font-family: var(--rm-font, "Segoe UI", system-ui, sans-serif); }
+#room-teambuilder .detailsform .formrow .formlabel { color: var(--rm-muted, #6b7385); font-weight: 600; }
+#room-teambuilder .changeform i {
+  color: var(--rm-accent, #d63c3c); border-color: var(--rm-accent, #d63c3c);
+  background: var(--rm-panel, #fff); border-radius: 4px;
+}
+#room-teambuilder .changeform i:hover { color: var(--rm-accent-ink, #fff); background: var(--rm-accent, #d63c3c); }
+
+/* ===================== Team-Editor v2 (Karten im Portal-Stil) =====================
+   Die Innenmaße der Set-Karte (setchart 626 px, Spalten 112/234/137/142 px) bleiben – nur die Hülle
+   (li) wird zur Portal-Karte; Spitzname + Aktionen sitzen in deren Kopfzeile. */
+
+/* Kopfleiste: < List | Teamname | Import/Export (| Save) */
+#room-teambuilder .teamwrapper > .pad:has(> input.teamnameedit) {
+  display: flex; align-items: center; gap: 8px; height: 56px; box-sizing: border-box; padding: 0 16px;
+  background: var(--rm-panel, #fff); border-bottom: 1px solid var(--rm-line, #e2e5ea);
+}
+#room-teambuilder .teamwrapper > .pad:has(> input.teamnameedit) > .button {
+  height: 34px; box-sizing: border-box; padding: 0 12px; margin: 0; white-space: nowrap; font-weight: 600;
+  background: var(--rm-panel, #fff); color: var(--rm-ink, #1d2330); border: 1px solid var(--rm-line, #e2e5ea); box-shadow: none;
+}
+#room-teambuilder .teamwrapper > .pad:has(> input.teamnameedit) > .button:hover { border-color: var(--rm-accent, #d63c3c); color: var(--rm-accent, #d63c3c); }
+#room-teambuilder .teamwrapper > .pad:has(> input.teamnameedit) > .button i { margin-right: 4px; }
+#room-teambuilder .teamwrapper > .pad > button.savebutton {
+  background: var(--rm-accent, #d63c3c) !important; color: var(--rm-accent-ink, #fff) !important; border-color: var(--rm-accent, #d63c3c) !important;
+}
+#room-teambuilder .teamwrapper > .pad > input.teamnameedit {
+  flex: 1 1 auto; min-width: 0; max-width: 380px; width: auto; height: 34px; box-sizing: border-box; margin: 0;
+  font-size: 11pt; font-weight: 700;
+}
+#room-teambuilder .teamwrapper .teamchartbox { top: 56px; border-top: 0; }
+#room-teambuilder .teamedit { top: 68px; left: 16px; right: 16px; }
+
+/* Liste der Karten */
+#room-teambuilder .teamchartbox:not(.individual) .teamchart { padding: 14px 16px 10px; }
+#room-teambuilder .teamchart > li:empty,
+#room-teambuilder .teamchart > br,
+#room-teambuilder .teamchart > label[name="editMessage"] { display: none; }
+#room-teambuilder .teamchart > li:has(> .teambuilder-clipboard-container) { padding: 0; }
+#room-teambuilder .teamchart .teambuilder-clipboard-container { margin-bottom: 10px; }
+#room-teambuilder .teamchart li.format-select {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 0 14px;
+}
+#room-teambuilder .teamchart li.format-select label { display: inline-block; margin: 0 2px 0 0; }
+#room-teambuilder .teamchart li.format-select .formatselect {
+  height: 34px; padding: 0 30px 0 12px; width: auto; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#room-teambuilder .teamchart li.format-select button[name="validate"] { height: 34px; box-sizing: border-box; padding: 0 12px; margin: 0; }
+#room-teambuilder .teamchart > li > em { color: var(--rm-muted, #6b7385); }
+
+/* Set-Karte */
+#room-teambuilder .teamchart > li[value] {
+  position: relative; width: 652px; max-width: 100%; box-sizing: border-box;
+  margin: 0 0 12px; padding: 40px 12px 10px;
+  background: var(--rm-panel, #fff); border: 1px solid var(--rm-line, #e2e5ea);
+  border-radius: var(--rm-radius, 10px); box-shadow: var(--rm-shadow, 0 1px 3px rgba(20,30,50,.08));
+}
+#room-teambuilder .teamchart > li[value]::before {             /* dezente Trennlinie unter der Kopfzeile */
+  content: ""; position: absolute; left: 12px; right: 12px; top: 36px; border-top: 1px solid var(--rm-line, #e2e5ea);
+}
+#room-teambuilder .teamchart > li[value] .setchart {
+  margin: 0; padding: 4px 0 0; width: 626px; border: 0; border-radius: 0; box-shadow: none;
+  background-color: transparent; background-position: 10px 8px;
+}
+#room-teambuilder .teamchart > li[value] .setchart-nickname {
+  position: absolute; left: 12px; top: 6px; width: auto; display: flex; align-items: center; gap: 8px;
+  padding: 0; margin: 0; background: transparent; border: 0; box-shadow: none;
+}
+#room-teambuilder .teamchart > li[value] .setchart-nickname label { display: inline; margin: 0; padding: 0; }
+#room-teambuilder .teamchart > li[value] .setchart-nickname input {
+  width: 170px; height: 24px; margin: 0; font-weight: 700; font-size: 10pt;
+}
+#room-teambuilder .teamchart > li[value] .setmenu {
+  position: absolute; top: 5px; right: 8px; left: auto; width: auto; display: flex; gap: 2px;
+}
+#room-teambuilder .teamchart > li[value] .setmenu.setmenu-left { left: 12px; right: auto; }
+#room-teambuilder .setmenu:not(.setmenu-left) button {
+  width: 30px; height: 26px; padding: 0; margin: 0; font-size: 0; line-height: 26px; text-align: center;
+}
+#room-teambuilder .setmenu:not(.setmenu-left) button i { font-size: 13px; margin: 0; }
+#room-teambuilder .setmenu button.button { font-size: 9pt; }
+
+/* Werte-Balken: Akzentfarbe statt Pastell-Regenbogen */
+#room-teambuilder .setstats .statgraph span {
+  background: var(--rm-accent, #d63c3c) !important; height: 5px; margin-top: 4px; min-width: 2px; opacity: .85;
+}
+#room-teambuilder .setstats em small { color: var(--rm-accent, #d63c3c); }
+
+/* unten: Pokémon hinzufügen, Import, PokePaste */
+#room-teambuilder .teamchart > li:has(> button[name="addPokemon"]),
+#room-teambuilder .teamchart > li:has(> button[name="import"]),
+#room-teambuilder .teamchart > li:has(> button[name="undeleteSet"]) { padding: 0 0 10px; }
+#room-teambuilder .teamchart li > button[name="addPokemon"].big { margin-top: 0; }
+#room-teambuilder .teamchart li > button.big { font-size: 9.5pt; padding: 8px 16px; }
+#room-teambuilder .teamchartbox > form p,
+#room-teambuilder .teamchartbox > form > p { margin: 0 16px 10px; }
+#room-teambuilder .teamchartbox .exportbutton { margin: 0; }
+
+/* breite Fläche: zwei Karten nebeneinander */
+@media (min-width: 1380px) {
+  #room-teambuilder .teamchartbox:not(.individual) .teamchart {
+    display: grid; grid-template-columns: repeat(auto-fill, 652px); column-gap: 14px; align-items: start;
+  }
+  #room-teambuilder .teamchartbox:not(.individual) .teamchart > li:not([value]) { grid-column: 1 / -1; }
+}
+
+/* Einzel-Ansicht (Klick in ein Feld): Karte oben, Suchliste darunter */
+#room-teambuilder .teamchartbox.individual { top: 46px; border-top: 1px solid var(--rm-line, #e2e5ea); }
+#room-teambuilder .teamchartbox.individual .teamchart { padding: 8px 16px 0; margin: 0; }
+#room-teambuilder .teamchartbox.individual .teamchart > li[value] { margin: 0; padding-top: 36px; }
+#room-teambuilder .teamchartbox.individual .teamchart > li[value]::before { top: 33px; }
+#room-teambuilder .teamchartbox.individual .teamchart > li[value] .setchart-nickname { top: 5px; }
+#room-teambuilder .teamchartbox.individual .teamchart > li[value] .setmenu { top: 4px; }
+#room-teambuilder .teambuilder-results { top: 232px; border-top: 1px solid var(--rm-line, #e2e5ea); }
+#room-teambuilder .teambuilder-pokemon-import { top: 236px; left: 16px; }
+#room-teambuilder .teamwrapper > .pad:has(> button[name="back"]):not(:has(> input)) { padding: 6px 12px; }
+#room-teambuilder .teamwrapper > .pad > button[name="back"] { height: 32px; }
+
+/* Handy: der Client skaliert die ganze Ansicht auf 640 px Breite → Ränder knapp halten */
+#room-teambuilder .teamwrapper.scaled .teamchartbox:not(.individual) .teamchart { padding-left: 0; padding-right: 0; }
+#room-teambuilder .teamwrapper.scaled .teamchart > li[value] { width: 620px; padding-left: 4px; padding-right: 4px; }
+#room-teambuilder .teamwrapper.scaled .teamchart > li[value] .setchart { width: 610px; }
+#room-teambuilder .teamwrapper.scaled .setcol-stats { width: 124px; }
+#room-teambuilder .teamwrapper.scaled .setstats { width: 122px; }
+#room-teambuilder .teamwrapper.scaled .setstats .statgraph { width: 58px; overflow: hidden; }
+#room-teambuilder .teamwrapper.scaled .teamchart > li:not([value]) { padding-left: 8px; padding-right: 8px; }
+#room-teambuilder .teamwrapper.scaled .teamchartbox.individual .teamchart { padding-left: 4px; padding-right: 4px; }
+
+#room-teambuilder:has(> .teamwrapper.scaled) { overflow-x: hidden; }
+#room-teambuilder .statform kbd { color: var(--rm-ink, #1d2330); padding: 0 4px; }
+@media (prefers-color-scheme: dark) {
+  #room-teambuilder { color-scheme: dark; }                    /* native Regler/Selects dunkel */
+}
+
+/* ===================== Schmale Breite (< 650 px) ===================== */
+/* Der Client blendet die Ordnerleiste hier aus → bei uns wird sie zur waagerechten Chip-Leiste oben. */
+@media (max-width: 649px) {
+  #room-teambuilder .folderpane {
+    display: block; width: auto; right: 0; bottom: auto; height: 46px;
+    overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--rm-line, #e2e5ea);
+    scrollbar-width: thin; scrollbar-color: var(--rm-line, #e2e5ea) transparent;
+  }
+  #room-teambuilder .folderlist { display: flex; align-items: center; gap: 4px; padding: 7px 8px; white-space: nowrap; }
+  #room-teambuilder .folderpane h3,
+  #room-teambuilder .folderlist .foldersep { display: none; }
+  #room-teambuilder .folder .selectFolder,
+  #room-teambuilder .folder.cur .selectFolder,
+  #room-teambuilder .folder.cur .selectFolder:hover,
+  #room-teambuilder .folder.cur .selectFolder:active {
+    margin: 0; max-width: 200px; padding: 5px 11px; border-radius: 999px;
+    border: 1px solid var(--rm-line, #e2e5ea); font-size: 9pt;
+  }
+  #room-teambuilder .folder.cur .selectFolder { border-color: transparent; }
+  #room-teambuilder .teampane { left: 0; top: 46px; padding: 4px 10px 20px; }
+  #room-teambuilder .teamlist { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+  #room-teambuilder .teampane input#teamSearchBar { flex-basis: 100%; max-width: none; margin-left: 0; }
+}

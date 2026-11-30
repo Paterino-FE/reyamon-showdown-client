@@ -23,7 +23,15 @@ All changes live on the `reyamon` branch.
   - `register` – self-registration is disabled; accounts are created by an admin.
   - `getassertion` – unregistered names are rejected (guests may still spectate).
 
-`config/reyamon/patch-client.sh` applies the client changes to a fresh upstream checkout.
+- **Teambuilder theme** (`config/reyamon/theme-teambuilder.css` + `theme-teambuilder.js`): portal-style
+  team list (folder sidebar, team cards with readable format names, one compact storage/backup notice)
+  and team editor (Pokémon as cards, nickname and actions in the card header). The JS only post-processes
+  the HTML rendered by `TeambuilderRoom`; all teambuilder logic is unchanged.
+- **Stat bars** in custom Little Cup formats (format id contains `littlecup`) use the Level-5 scale
+  (`src/oldclient/client-teambuilder.js`, applied by `patch-client.sh`).
+
+`config/reyamon/patch-client.sh` applies the client changes to a fresh upstream checkout
+(theme files are copied from the script's folder to `style/reyamon/` and linked in `index-old.html`).
 
 ## Trademarks
 
