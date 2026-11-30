@@ -24,7 +24,7 @@ https://psim.us/dev
 -->
 <meta charset="UTF-8" />
 <meta id="viewport" name="viewport" content="width=device-width" />
-<title>Showdown!</title>
+<title>ReyaMon Showdown – Battle</title>
 <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
 <link rel="shortcut icon" href="//play.pokemonshowdown.com/favicon.ico" id="dynamic-favicon" />
 <link rel="icon" sizes="256x256" href="//play.pokemonshowdown.com/favicon-256.png" />
@@ -115,7 +115,7 @@ https://psim.us/dev
 	// framebust - see https://owasp.org/www-pdf-archive/OWASP_AppSec_Research_2010_Busting_Frame_Busting_by_Rydstedt.pdf
 	// should be robust against reflective XSS filters and navigation interception
 	var app;
-	if (self === top) {
+	if (self === top || (function () { try { return top.location.origin === location.origin; } catch (e) { return false; } })()) { /* REYAMON sameorigin */
 		app = new App();
 	} else {
 		LM.innerHTML += ' IN FRAME<br />Please visit Showdown directly.';

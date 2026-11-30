@@ -431,7 +431,7 @@ function toId() {
 					Dex.loadTextData();
 					if (!Config.server.registered) {
 						app.send('/autojoin');
-						Backbone.history.start({ pushState: !Config.testclient });
+						Backbone.history.start({ pushState: !Config.testclient, root: Config.clientRoot || '/' });
 						return;
 					}
 					// Support legacy tournament setting and migrate to new pref
@@ -463,7 +463,7 @@ function toId() {
 					if (Object.keys(settings).length) app.user.set('settings', settings);
 					// HTML5 history throws exceptions when running on file://
 					var useHistory = !Config.testclient && (location.pathname.slice(-5) !== '.html');
-					Backbone.history.start({ pushState: useHistory });
+					Backbone.history.start({ pushState: useHistory, root: Config.clientRoot || '/' });
 					app.ignore = app.loadIgnore();
 				});
 			}
@@ -1527,7 +1527,7 @@ function toId() {
 					isReplayLink || [Config.routes.client, 'psim.us', location.host].includes(this.host)
 				) && this.className !== 'no-panel-intercept') {
 					if (!e.cmdKey && !e.metaKey && !e.ctrlKey) {
-						var target = this.pathname.substr(1);
+						var target = this.pathname.substr(1); /* REYAMON clientRoot */ var reyaRoot = (Config.clientRoot || '/').slice(1); if (reyaRoot && target.indexOf(reyaRoot) === 0) target = target.slice(reyaRoot.length);
 
 						// keep this in sync with .htaccess
 						var shortLinks = /^(rooms?suggestions?|suggestions?|adminrequests?|forgotpassword|bugs?(reports?)?|formatsuggestions|rules?|faq|credits?|news|privacy|contact|dex|(damage)?calc|insecure|replays?|devdiscord|smogdex|smogcord|forums?|trustworthy\-dlc\-link|oldclient|newclient)$/;
