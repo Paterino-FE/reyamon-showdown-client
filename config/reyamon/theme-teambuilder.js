@@ -120,9 +120,24 @@
 			$pane.children('p').filter(function () {
 				return $(this).children('code').length || $(this).children('strong').children('code').length;
 			}).remove();
-			var $note = $('<div class="rm-tb-note"><i class="fa fa-exclamation-circle" aria-hidden="true"></i>' +
-				'<span class="rm-tb-note-text"><strong>Teams are saved in this browser only</strong> (localStorage). ' +
-				'Clearing site data or switching browser/device loses them – export a backup as text now and then.</span></div>');
+			// Cloud teams (reyamon-teamsync.js): an → Status, aus → Hinweis auf den Schalter im Portal
+			var sync = window.ReyaTeamSync && ReyaTeamSync.status;
+			var on = !!(sync && sync.enabled);
+			var when = on && sync.lastSync ? new Date(sync.lastSync).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : '';
+			var $note = $('<div class="rm-tb-note' + (on ? ' rm-tb-synced' : '') + '"><i class="fa ' + (on ? 'fa-cloud' : 'fa-exclamation-circle') + '" aria-hidden="true"></i>' +
+				'<span class="rm-tb-note-text">' + (on
+					? '<strong>Your teams are saved on the site</strong> and synced to every device you sign in on' +
+						(sync.error ? ' – <em>last sync failed: ' + esc(sync.error) + '</em>' : when ? ' (last sync ' + esc(when) + ')' : '') + '.'
+					: '<strong>Teams are saved in this browser only</strong> (localStorage). ' +
+						'Clearing site data or switching browser/device loses them – turn on “Save my teams on the site” or export a backup now and then.') +
+				'</span></div>');
+			var portal = null;
+			try { if (window.top !== window && window.top.ReyaPortalTeamSync) portal = window.top.ReyaPortalTeamSync; } catch (e) {}
+			if (portal) {
+				$('<button class="button" type="button"><i class="fa fa-cloud"></i> ' + (on ? 'Sync settings' : 'Save on the site') + '</button>')
+					.on('click', function () { portal.openSettings(); })
+					.appendTo($note);
+			}
 			$note.append($btns);
 			$pane.append($note);
 		}

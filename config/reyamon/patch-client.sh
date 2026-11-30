@@ -34,6 +34,12 @@ if ! grep -q "REYAMON sameorigin" "$IDX"; then
 	sed -i "s|if (self === top) {|if (self === top \|\| (function () { try { return top.location.origin === location.origin; } catch (e) { return false; } })()) { /* REYAMON sameorigin */|" "$IDX"
 fi
 
+# 2b) clean-cookies.php: PS bindet ein PHP-Skript als <script> ein. Ohne PHP liefert der Server den Quelltext
+#     → „SyntaxError: Unexpected token '<'“ im Client. Zeile entfernen (Cookies räumt bei uns nichts auf).
+if grep -q "clean-cookies.php" "$IDX"; then
+	sed -i '/clean-cookies\.php/d' "$IDX"
+fi
+
 # 3) Branding: Tab-Titel
 if ! grep -q "<title>ReyaMon Showdown" "$IDX"; then
 	sed -i "s|<title>Showdown!</title>|<title>ReyaMon Showdown – Battle</title>|" "$IDX"
@@ -63,7 +69,7 @@ for f in reyamon-theme.css theme-battle.css theme-teambuilder.css; do
 	fi
 	LAST="style/reyamon/$f?\" />"
 done
-for f in reyamon-client.js theme-teambuilder.js; do
+for f in reyamon-client.js theme-teambuilder.js reyamon-teamsync.js; do
 	[ -f "$THEME_DIR/$f" ] || continue
 	cp "$THEME_DIR/$f" "style/reyamon/$f"
 	if ! grep -qF "style/reyamon/$f" "$IDX"; then
