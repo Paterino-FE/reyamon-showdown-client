@@ -524,3 +524,12 @@
 		backdrop-filter: blur(4px);
 	}
 }
+
+/* Eigene Trainer-Sprites (128×128, 2×) wie die offiziellen (80×80) in voller Größe zeigen – PS skaliert
+   Trainerbilder nicht (background ohne size) → sonst nur ein vergrößerter Ausschnitt. */
+.trainer div.trainersprite[style*=".png.png"],
+.trainer div.trainersprite[style*="/avatars/"] {
+	background-size: 80px 80px !important;
+	background-position: center top !important;
+	image-rendering: pixelated;
+}
